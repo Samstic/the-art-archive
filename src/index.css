@@ -2,9 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Inter:wght@300;400;500&family=Oswald:wght@300;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500&family=Oswald:wght@300;500&display=swap');
 
 @layer base {
+  /* DARK (default) */
   :root {
     --background: 0 0% 4%;
     --foreground: 0 0% 96%;
@@ -12,10 +13,10 @@
     --panel: 0 0% 7%;
     --soft: 0 0% 10%;
     --dim: 0 0% 60%;
+    --hairline: 0 0% 100% / 0.06;
 
     --card: 0 0% 7%;
     --card-foreground: 0 0% 96%;
-
     --popover: 0 0% 7%;
     --popover-foreground: 0 0% 96%;
 
@@ -24,10 +25,8 @@
 
     --secondary: 0 0% 10%;
     --secondary-foreground: 0 0% 96%;
-
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 60%;
-
     --accent: 39 43% 60%;
     --accent-foreground: 0 0% 4%;
 
@@ -39,6 +38,45 @@
     --ring: 39 43% 60%;
 
     --radius: 0.25rem;
+
+    --bg-grad-from: 0 0% 4%;
+    --bg-grad-to:   0 0% 6%;
+  }
+
+  /* LIGHT */
+  .light {
+    --background: 36 22% 96%;
+    --foreground: 0 0% 10%;
+
+    --panel: 36 30% 99%;
+    --soft: 36 25% 93%;
+    --dim: 0 0% 35%;
+    --hairline: 0 0% 0% / 0.08;
+
+    --card: 36 30% 99%;
+    --card-foreground: 0 0% 10%;
+    --popover: 36 30% 99%;
+    --popover-foreground: 0 0% 10%;
+
+    --primary: 28 55% 38%;
+    --primary-foreground: 36 30% 99%;
+
+    --secondary: 36 25% 93%;
+    --secondary-foreground: 0 0% 10%;
+    --muted: 36 25% 93%;
+    --muted-foreground: 0 0% 35%;
+    --accent: 28 55% 38%;
+    --accent-foreground: 36 30% 99%;
+
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 28 55% 38% / 0.25;
+    --input: 36 22% 88%;
+    --ring: 28 55% 38%;
+
+    --bg-grad-from: 36 22% 97%;
+    --bg-grad-to:   36 18% 92%;
   }
 
   * {
@@ -46,51 +84,32 @@
   }
 
   body {
-    background: linear-gradient(to bottom, hsl(0 0% 4%), hsl(0 0% 6%));
+    background: linear-gradient(to bottom, hsl(var(--bg-grad-from)), hsl(var(--bg-grad-to)));
     color: hsl(var(--foreground));
     font-family: 'Inter', sans-serif;
     min-height: 100vh;
+    transition: background-color .35s ease, color .35s ease;
   }
 }
 
 @layer utilities {
-  .font-display {
-    font-family: 'Playfair Display', serif;
-  }
-  .font-meta {
-    font-family: 'Oswald', sans-serif;
-  }
-  .text-dim {
-    color: hsl(var(--dim));
-  }
-  .text-accent {
-    color: hsl(var(--accent));
-  }
-  .bg-panel {
-    background-color: hsl(var(--panel));
-  }
-  .bg-soft {
-    background-color: hsl(var(--soft));
-  }
-  .border-accent-soft {
-    border-color: hsl(39 43% 60% / 0.2);
-  }
-  .border-accent-faint {
-    border-color: hsl(39 43% 60% / 0.15);
-  }
+  .font-display { font-family: 'Playfair Display', serif; }
+  .font-meta    { font-family: 'Oswald', sans-serif; }
+  .text-dim     { color: hsl(var(--dim)); }
+  .text-accent  { color: hsl(var(--accent)); }
+  .bg-panel     { background-color: hsl(var(--panel)); }
+  .bg-soft      { background-color: hsl(var(--soft)); }
+  .border-accent-soft  { border-color: hsl(var(--accent) / 0.25); }
+  .border-accent-faint { border-color: hsl(var(--accent) / 0.15); }
+  .border-hairline     { border-color: hsl(var(--hairline)); }
+  .bg-hairline         { background-color: hsl(var(--hairline)); }
+  .shadow-elegant      { box-shadow: 0 30px 80px -30px hsl(0 0% 0% / 0.55), 0 8px 30px -10px hsl(0 0% 0% / 0.35); }
+  .light .shadow-elegant { box-shadow: 0 30px 80px -30px hsl(28 30% 20% / 0.25), 0 8px 30px -10px hsl(28 30% 20% / 0.15); }
+  .vrule { background: linear-gradient(to bottom, transparent, hsl(var(--accent) / 0.5), transparent); }
 }
 
 @media print {
-  body {
-    background: white;
-    color: black;
-    padding-top: 0;
-  }
-  .page {
-    background: white;
-    border: none;
-  }
-  .topbar {
-    display: none;
-  }
+  body { background: white; color: black; padding-top: 0; }
+  .page { background: white; border: none; }
+  .topbar { display: none; }
 }
