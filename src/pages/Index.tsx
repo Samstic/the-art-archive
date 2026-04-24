@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Artwork {
   id: number;
@@ -12,37 +12,85 @@ interface Artwork {
   image?: string | null;
 }
 
+interface Contact {
+  phone: string;
+  email: string;
+  instagram: string;
+  twitter: string;
+  website: string;
+  address: string;
+}
+
 interface PortfolioData {
+  // Cover / branding
+  siteTitle: string;
+  siteTitleItalic: string;
+  siteTitleSuffix: string;
+  volumeLabel: string;
+  tagline: string;
+  headerLeft: string;
+  headerRight: string;
+
+  // Artist
   artistName: string;
   artistBio: string;
   artistImage?: string | null;
+  sectionLabel: string;
+
+  // Artworks
   artworks: Artwork[];
+
+  // Footer / colophon
+  footerTitle: string;
+  footerVolume: string;
+  colophon: string;
+  edition: string;
+  copyright: string;
+  copyrightNote: string;
+
+  // Contact
+  contact: Contact;
 }
 
 const DEFAULT_DATA: PortfolioData = {
+  siteTitle: "THE",
+  siteTitleItalic: "Art",
+  siteTitleSuffix: "ARCHIVE",
+  volumeLabel: "VOLUME I — MMXXVI",
+  tagline: "A CURATED MUSEUM PORTFOLIO",
+  headerLeft: "PRIVATE COLLECTION",
+  headerRight: "MUSEUM CATALOG • 2026",
   artistName: "Artist Name",
   artistBio: "Write the artist biography, philosophy, inspiration, and conceptual direction of the collection.",
   artistImage: null,
+  sectionLabel: "THE ARTIST",
   artworks: [],
+  footerTitle: "THE ART ARCHIVE",
+  footerVolume: "VOLUME I · MMXXVI",
+  colophon: "Set in Playfair Display & Inter. Printed for the private collection.",
+  edition: "№ 001 / 100",
+  copyright: "© 2026",
+  copyrightNote: "All works reserved",
+  contact: {
+    phone: "+1 (555) 000-0000",
+    email: "studio@example.com",
+    instagram: "@yourhandle",
+    twitter: "@yourhandle",
+    website: "www.yoursite.com",
+    address: "Studio address, City, Country",
+  },
 };
 
-/* ---------- Theme hook (auto + manual) ---------- */
+/* ---------- Theme hook ---------- */
 type Theme = "light" | "dark" | "auto";
 const useTheme = () => {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("theme") as Theme) || "auto");
-
-  const resolved = (): "light" | "dark" => {
-    if (theme === "auto") {
-      return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    }
-    return theme;
-  };
-
+  const resolved = (): "light" | "dark" =>
+    theme === "auto"
+      ? window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
+      : theme;
   useEffect(() => {
-    const apply = () => {
-      const r = resolved();
-      document.documentElement.classList.toggle("light", r === "light");
-    };
+    const apply = () => document.documentElement.classList.toggle("light", resolved() === "light");
     apply();
     localStorage.setItem("theme", theme);
     if (theme === "auto") {
@@ -52,19 +100,114 @@ const useTheme = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
-
   const cycle = () => setTheme((t) => (t === "auto" ? "light" : t === "light" ? "dark" : "auto"));
   return { theme, cycle };
 };
 
-/* ---------- Image slot ---------- */
+/* ---------- Lightbox (zoom/pan + gallery navigation) ---------- */
+const Lightbox = ({
+  items, index, onClose, onNavigate,
+}: {
+  items: { src: string; title: string; meta: string }[];
+  index: number;
+  onClose: () => void;
+  onNavigate: (i: number) => void;
+}) => {
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => { setZoom(1); setOffset({ x: 0, y: 0 }); }, [index]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") onNavigate((index + 1) % items.length);
+      if (e.key === "ArrowLeft") onNavigate((index - 1 + items.length) % items.length);
+      if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(z + 0.25, 4));
+      if (e.key === "-") setZoom((z) => Math.max(z - 0.25, 1));
+      if (e.key === "0") { setZoom(1); setOffset({ x: 0, y: 0 }); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, items.length, onClose, onNavigate]);
+
+  const item = items[index];
+  if (!item) return null;
+
+  return (
+    <div className="fixed inset-0 z-[3000] bg-background/95 backdrop-blur-md flex flex-col">
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-hairline">
+        <div className="min-w-0">
+          <p className="font-display text-lg truncate">{item.title}</p>
+          <p className="font-meta text-[10px] tracking-[3px] text-dim truncate">{item.meta}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="font-meta text-[10px] tracking-[3px] text-dim">{index + 1} / {items.length}</span>
+          <button onClick={() => setZoom((z) => Math.max(z - 0.25, 1))} className="text-dim hover:text-accent text-sm px-2" aria-label="Zoom out">−</button>
+          <span className="font-meta text-[10px] tracking-[2px] text-dim w-10 text-center">{Math.round(zoom * 100)}%</span>
+          <button onClick={() => setZoom((z) => Math.min(z + 0.25, 4))} className="text-dim hover:text-accent text-sm px-2" aria-label="Zoom in">+</button>
+          <button onClick={onClose} className="text-dim hover:text-accent ml-2" aria-label="Close"><X className="w-5 h-5" /></button>
+        </div>
+      </div>
+
+      {/* Image stage */}
+      <div
+        className="flex-1 relative overflow-hidden flex items-center justify-center select-none"
+        onMouseDown={(e) => { if (zoom > 1) dragRef.current = { x: e.clientX - offset.x, y: e.clientY - offset.y }; }}
+        onMouseMove={(e) => { if (dragRef.current) setOffset({ x: e.clientX - dragRef.current.x, y: e.clientY - dragRef.current.y }); }}
+        onMouseUp={() => { dragRef.current = null; }}
+        onMouseLeave={() => { dragRef.current = null; }}
+        onDoubleClick={() => { setZoom((z) => (z === 1 ? 2 : 1)); setOffset({ x: 0, y: 0 }); }}
+        style={{ cursor: zoom > 1 ? (dragRef.current ? "grabbing" : "grab") : "zoom-in" }}
+      >
+        {/* nav buttons */}
+        {items.length > 1 && (
+          <>
+            <button
+              onClick={() => onNavigate((index - 1 + items.length) % items.length)}
+              className="absolute left-4 top-1/2 -translate-y-1/2 p-3 text-dim hover:text-accent bg-background/40 hover:bg-background/70 transition rounded-full z-10"
+              aria-label="Previous"
+            ><ChevronLeft className="w-6 h-6" /></button>
+            <button
+              onClick={() => onNavigate((index + 1) % items.length)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 p-3 text-dim hover:text-accent bg-background/40 hover:bg-background/70 transition rounded-full z-10"
+              aria-label="Next"
+            ><ChevronRight className="w-6 h-6" /></button>
+          </>
+        )}
+
+        <img
+          src={item.src}
+          alt={item.title}
+          draggable={false}
+          className="max-w-[92vw] max-h-[78vh] object-contain transition-transform duration-200 shadow-elegant"
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+        />
+      </div>
+
+      {/* Thumbnail strip */}
+      {items.length > 1 && (
+        <div className="border-t border-hairline px-4 py-3 flex gap-2 overflow-x-auto">
+          {items.map((it, i) => (
+            <button
+              key={i}
+              onClick={() => onNavigate(i)}
+              className={`shrink-0 w-16 h-16 border ${i === index ? "border-accent" : "border-hairline"} bg-soft overflow-hidden`}
+            >
+              <img src={it.src} alt={it.title} className="w-full h-full object-cover opacity-80 hover:opacity-100 transition" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ---------- Image slot (object-contain + framing + click to view) ---------- */
 const ImageSlot = ({
-  src,
-  onChange,
-  label,
-  editable,
-  className = "",
-  ratio = "aspect-[4/5]",
+  src, onChange, label, editable, className = "", ratio = "aspect-[4/5]", onView,
 }: {
   src?: string | null;
   onChange: (url: string) => void;
@@ -72,6 +215,7 @@ const ImageSlot = ({
   editable: boolean;
   className?: string;
   ratio?: string;
+  onView?: () => void;
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -87,27 +231,50 @@ const ImageSlot = ({
       onChange(data.publicUrl);
     } catch (e) {
       toast({ title: "Upload failed", description: e instanceof Error ? e.message : "Try again", variant: "destructive" });
-    } finally {
-      setUploading(false);
-    }
+    } finally { setUploading(false); }
+  };
+
+  const handleClick = () => {
+    if (editable) inputRef.current?.click();
+    else if (src && onView) onView();
   };
 
   return (
     <div
-      onClick={() => editable && inputRef.current?.click()}
-      className={`bg-soft border border-accent-faint shadow-elegant flex justify-center items-center relative ${ratio} overflow-hidden group transition-all ${
-        editable ? "cursor-pointer hover:border-accent-soft" : ""
-      } ${className}`}
+      onClick={handleClick}
+      className={`relative ${ratio} ${className} group transition-all ${
+        editable || (src && onView) ? "cursor-pointer" : ""
+      }`}
     >
-      {src ? (
-        <img src={src} alt={label} className="w-full h-full object-cover" />
-      ) : (
-        <span className="text-[10px] tracking-[3px] text-dim uppercase text-center px-4">
-          {editable ? (uploading ? "Uploading…" : label) : "—"}
-        </span>
+      {/* Outer frame with extra padding so the artwork "frame" is visible */}
+      <div className="absolute inset-0 bg-soft border border-accent-faint shadow-elegant p-3 md:p-5 flex items-center justify-center overflow-hidden">
+        {/* Inner mat */}
+        <div className="relative w-full h-full bg-background/40 flex items-center justify-center overflow-hidden">
+          {src ? (
+            <img
+              src={src}
+              alt={label}
+              className="max-w-full max-h-full w-auto h-auto object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+            />
+          ) : (
+            <span className="text-[10px] tracking-[3px] text-dim uppercase text-center px-4">
+              {editable ? (uploading ? "Uploading…" : label) : "—"}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Hover overlay for view */}
+      {src && onView && !editable && (
+        <div className="absolute inset-0 flex items-center justify-center bg-background/0 group-hover:bg-background/30 transition-colors pointer-events-none">
+          <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2 bg-background/80 border border-accent-soft text-accent font-meta text-[10px] tracking-[3px] px-3 py-2">
+            <ZoomIn className="w-3 h-3" /> VIEW
+          </span>
+        </div>
       )}
+
       {editable && src && (
-        <span className="absolute bottom-3 right-3 text-[9px] tracking-[2px] text-accent uppercase opacity-0 group-hover:opacity-100 transition-opacity bg-background/70 px-2 py-1">
+        <span className="absolute bottom-3 right-3 text-[9px] tracking-[2px] text-accent uppercase opacity-0 group-hover:opacity-100 transition-opacity bg-background/70 px-2 py-1 z-10">
           Replace
         </span>
       )}
@@ -126,7 +293,7 @@ const ImageSlot = ({
   );
 };
 
-/* ---------- Inline editable text ---------- */
+/* ---------- Editable text ---------- */
 const EditableText = ({
   value, onChange, editable, className = "", multiline = false, rows = 4, placeholder,
 }: {
@@ -135,14 +302,14 @@ const EditableText = ({
 }) => {
   if (!editable) {
     if (multiline) return <p className={className} style={{ whiteSpace: "pre-wrap" }}>{value || placeholder}</p>;
-    return <p className={className}>{value || placeholder}</p>;
+    return <span className={className}>{value || placeholder}</span>;
   }
   if (multiline) {
     return (
       <textarea
         value={value} rows={rows} placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className={`bg-transparent outline-none w-full resize-none border-b border-transparent focus:border-accent-soft transition-colors ${className}`}
+        className={`bg-transparent outline-none w-full resize-none border-b border-dashed border-accent-faint focus:border-accent-soft transition-colors ${className}`}
       />
     );
   }
@@ -150,7 +317,7 @@ const EditableText = ({
     <input
       value={value} placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className={`bg-transparent outline-none w-full border-b border-transparent focus:border-accent-soft transition-colors ${className}`}
+      className={`bg-transparent outline-none w-full border-b border-dashed border-accent-faint focus:border-accent-soft transition-colors ${className}`}
     />
   );
 };
@@ -166,6 +333,7 @@ const Index = () => {
   const [verifying, setVerifying] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const { theme, cycle } = useTheme();
 
@@ -176,7 +344,14 @@ const Index = () => {
     (async () => {
       const { data: row, error } = await supabase.from("portfolio").select("data").eq("id", 1).maybeSingle();
       if (error) toast({ title: "Failed to load portfolio", description: error.message, variant: "destructive" });
-      else if (row?.data) setData({ ...DEFAULT_DATA, ...(row.data as unknown as PortfolioData) });
+      else if (row?.data) {
+        const incoming = row.data as Partial<PortfolioData>;
+        setData({
+          ...DEFAULT_DATA,
+          ...incoming,
+          contact: { ...DEFAULT_DATA.contact, ...(incoming.contact || {}) },
+        });
+      }
       setLoading(false);
     })();
   }, []);
@@ -235,6 +410,10 @@ const Index = () => {
   };
 
   const update = (patch: Partial<PortfolioData>) => { setData((d) => ({ ...d, ...patch })); setDirty(true); };
+  const updateContact = (patch: Partial<Contact>) => {
+    setData((d) => ({ ...d, contact: { ...d.contact, ...patch } }));
+    setDirty(true);
+  };
   const updateArt = (id: number, patch: Partial<Artwork>) => {
     setData((d) => ({ ...d, artworks: d.artworks.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
     setDirty(true);
@@ -258,12 +437,32 @@ const Index = () => {
 
   const total = data.artworks.length;
 
+  // Gallery items (only artworks with images) for lightbox
+  const galleryItems = data.artworks
+    .filter((a) => !!a.image)
+    .map((a) => ({ src: a.image as string, title: a.title, meta: `${a.meta} — ${a.price}` }));
+
+  const openLightboxFor = (artId: number) => {
+    const idx = galleryItems.findIndex((g) => {
+      const art = data.artworks.find((a) => a.id === artId);
+      return art && g.src === art.image;
+    });
+    if (idx >= 0) setLightboxIndex(idx);
+  };
+
   return (
     <div className="relative">
       {/* Top bar */}
       <header className="topbar fixed top-0 w-full flex justify-between items-center px-[60px] py-[14px] text-[11px] tracking-[3px] bg-background/70 backdrop-blur-xl border-b border-accent-soft z-[1000] max-md:px-5">
         <div onClick={handleLogoClick} className="text-accent cursor-default select-none">
-          PRIVATE COLLECTION
+          {admin ? (
+            <EditableText
+              value={data.headerLeft}
+              onChange={(v) => update({ headerLeft: v })}
+              editable
+              className="text-accent w-44"
+            />
+          ) : data.headerLeft}
         </div>
         <div className="text-dim flex items-center gap-4">
           {admin && (
@@ -278,7 +477,16 @@ const Index = () => {
               </button>
             </>
           )}
-          <span className="max-md:hidden">MUSEUM CATALOG • 2026</span>
+          <span className="max-md:hidden">
+            {admin ? (
+              <EditableText
+                value={data.headerRight}
+                onChange={(v) => update({ headerRight: v })}
+                editable
+                className="w-56"
+              />
+            ) : data.headerRight}
+          </span>
           <button
             onClick={cycle}
             title={`Theme: ${theme}`}
@@ -303,19 +511,47 @@ const Index = () => {
       </aside>
 
       <main className="pt-[60px]">
-        {/* ===== COVER ===== */}
-        <section className="page bg-panel border border-hairline min-h-screen px-[80px] lg:px-[120px] py-[80px] grid grid-cols-12 gap-8 items-center max-md:px-6 max-md:py-12 max-md:gap-6">
-          <div className="col-span-12 md:col-span-7 relative">
-            <p className="font-meta text-[11px] tracking-[5px] text-accent mb-6">VOLUME I — MMXXVI</p>
-            <h1 className="font-display text-[clamp(48px,9vw,120px)] leading-[0.95] tracking-tight">
-              THE<br />
-              <span className="italic font-normal">Art</span> ARCHIVE
+        {/* ===== COVER (no frontispiece image) ===== */}
+        <section className="page bg-panel border border-hairline min-h-[80vh] px-[80px] lg:px-[120px] py-[80px] grid grid-cols-12 gap-8 items-center max-md:px-6 max-md:py-12 max-md:gap-6">
+          <div className="col-span-12 md:col-span-8 md:col-start-3 relative text-center md:text-left">
+            <EditableText
+              value={data.volumeLabel}
+              onChange={(v) => update({ volumeLabel: v })}
+              editable={admin}
+              className="font-meta text-[11px] tracking-[5px] text-accent mb-6 inline-block"
+            />
+            <h1 className="font-display text-[clamp(48px,9vw,120px)] leading-[0.95] tracking-tight mt-2">
+              <EditableText
+                value={data.siteTitle}
+                onChange={(v) => update({ siteTitle: v })}
+                editable={admin}
+                className="font-display"
+              />
+              <br />
+              <EditableText
+                value={data.siteTitleItalic}
+                onChange={(v) => update({ siteTitleItalic: v })}
+                editable={admin}
+                className="italic font-normal font-display"
+              />
+              {" "}
+              <EditableText
+                value={data.siteTitleSuffix}
+                onChange={(v) => update({ siteTitleSuffix: v })}
+                editable={admin}
+                className="font-display"
+              />
             </h1>
-            <div className="flex items-center gap-4 mt-10">
+            <div className="flex items-center gap-4 mt-10 justify-center md:justify-start">
               <div className="w-20 h-px bg-accent" />
-              <p className="font-meta text-[11px] tracking-[4px] text-dim">A CURATED MUSEUM PORTFOLIO</p>
+              <EditableText
+                value={data.tagline}
+                onChange={(v) => update({ tagline: v })}
+                editable={admin}
+                className="font-meta text-[11px] tracking-[4px] text-dim"
+              />
             </div>
-            <div className="grid grid-cols-3 gap-6 mt-16 max-w-md">
+            <div className="grid grid-cols-3 gap-6 mt-16 max-w-md mx-auto md:mx-0">
               <div>
                 <p className="font-display text-3xl text-accent">{String(total).padStart(2, "0")}</p>
                 <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">WORKS</p>
@@ -330,29 +566,20 @@ const Index = () => {
               </div>
             </div>
           </div>
-          <div className="col-span-12 md:col-span-5 flex justify-end">
-            <div className="relative">
-              <div className="absolute -top-4 -left-4 w-full h-full border border-accent-soft" />
-              <ImageSlot
-                src={data.artistImage}
-                onChange={(url) => update({ artistImage: url })}
-                label="UPLOAD COVER"
-                editable={admin}
-                ratio="aspect-[3/4]"
-                className="w-[280px] md:w-[340px] relative z-[1]"
-              />
-              <p className="absolute -bottom-8 right-0 font-meta text-[10px] tracking-[3px] text-dim">FRONTISPIECE — PLATE 0</p>
-            </div>
-          </div>
         </section>
 
-        {/* ===== ABOUT — image RIGHT, text LEFT, asymmetric ===== */}
+        {/* ===== ABOUT ===== */}
         <section className="page bg-background border-t border-hairline min-h-screen px-[80px] lg:px-[120px] py-[100px] grid grid-cols-12 gap-12 items-center max-md:px-6 max-md:py-16 max-md:gap-8">
           <div className="col-span-12 md:col-span-7">
             <div className="flex items-center gap-3 mb-5">
               <span className="font-meta text-[11px] tracking-[5px] text-accent">§ 01</span>
               <span className="w-12 h-px bg-accent" />
-              <span className="font-meta text-[11px] tracking-[4px] text-dim">THE ARTIST</span>
+              <EditableText
+                value={data.sectionLabel}
+                onChange={(v) => update({ sectionLabel: v })}
+                editable={admin}
+                className="font-meta text-[11px] tracking-[4px] text-dim"
+              />
             </div>
             <EditableText
               value={data.artistName}
@@ -382,6 +609,10 @@ const Index = () => {
               label="UPLOAD ARTIST PORTRAIT"
               editable={admin}
               ratio="aspect-[4/5]"
+              onView={data.artistImage ? () => {
+                // open a one-off lightbox containing only the portrait
+                setLightboxIndex(-1);
+              } : undefined}
             />
             <div className="flex justify-between mt-4 font-meta text-[10px] tracking-[3px] text-dim">
               <span>PORTRAIT</span><span>STUDIO ARCHIVE</span>
@@ -389,10 +620,9 @@ const Index = () => {
           </div>
         </section>
 
-        {/* ===== ARTWORKS — alternating layouts ===== */}
+        {/* ===== ARTWORKS ===== */}
         {data.artworks.map((art, idx) => {
           const imageRight = idx % 2 === 1;
-          // vary column ratios for visual rhythm
           const ratios = [
             { img: "md:col-span-7", txt: "md:col-span-5" },
             { img: "md:col-span-5", txt: "md:col-span-7" },
@@ -414,7 +644,6 @@ const Index = () => {
                 </button>
               )}
 
-              {/* Plate header */}
               <div className="flex items-end justify-between mb-12 max-md:mb-8">
                 <div className="flex items-center gap-4">
                   <span className="font-display text-5xl text-accent leading-none">
@@ -431,7 +660,6 @@ const Index = () => {
               </div>
 
               <div className="grid grid-cols-12 gap-12 items-center max-md:gap-8">
-                {/* Image */}
                 <div className={`col-span-12 ${r.img} ${imageRight ? "md:order-2" : ""} relative`}>
                   <ImageSlot
                     src={art.image}
@@ -439,13 +667,13 @@ const Index = () => {
                     label={`UPLOAD ARTWORK ${String(idx + 1).padStart(2, "0")}`}
                     editable={admin}
                     ratio={idx % 3 === 0 ? "aspect-[4/5]" : idx % 3 === 1 ? "aspect-square" : "aspect-[3/4]"}
+                    onView={art.image ? () => openLightboxFor(art.id) : undefined}
                   />
                   <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right">
                     FIG. {String(idx + 1).padStart(2, "0")}
                   </p>
                 </div>
 
-                {/* Text */}
                 <div className={`col-span-12 ${r.txt} ${imageRight ? "md:order-1" : ""} flex flex-col gap-5`}>
                   <div className="flex items-center gap-3">
                     <span className="w-10 h-px bg-accent" />
@@ -489,9 +717,14 @@ const Index = () => {
                         className="text-accent font-display text-2xl"
                       />
                     </div>
-                    <p className="font-meta text-[10px] tracking-[3px] text-dim">
-                      {imageRight ? "VERSO" : "RECTO"}
-                    </p>
+                    {art.image && (
+                      <button
+                        onClick={() => openLightboxFor(art.id)}
+                        className="font-meta text-[10px] tracking-[3px] text-accent border border-accent-soft px-3 py-2 hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
+                      >
+                        <ZoomIn className="w-3 h-3" /> VIEW LARGER
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -516,26 +749,135 @@ const Index = () => {
           </section>
         )}
 
-        {/* Footer — colophon split */}
+        {/* ===== CONTACT ===== */}
+        <section className="page bg-panel border-t border-accent-soft px-[80px] lg:px-[120px] py-[100px] grid grid-cols-12 gap-10 max-md:px-6 max-md:py-16 max-md:gap-8">
+          <div className="col-span-12 md:col-span-5">
+            <div className="flex items-center gap-3 mb-5">
+              <span className="font-meta text-[11px] tracking-[5px] text-accent">§ ✉</span>
+              <span className="w-12 h-px bg-accent" />
+              <span className="font-meta text-[11px] tracking-[4px] text-dim">CORRESPONDENCE</span>
+            </div>
+            <h2 className="font-display text-[clamp(36px,5vw,60px)] leading-[1.05] mb-6">Get in touch</h2>
+            <p className="text-foreground/75 text-[15px] leading-[1.85] max-w-md">
+              For inquiries about availability, commissions, exhibitions, or studio visits — please reach out through any of the channels.
+            </p>
+          </div>
+
+          <div className="col-span-12 md:col-span-7 grid grid-cols-2 gap-x-10 gap-y-8 max-md:grid-cols-1">
+            {[
+              { key: "phone", label: "TELEPHONE" },
+              { key: "email", label: "ELECTRONIC MAIL" },
+              { key: "instagram", label: "INSTAGRAM" },
+              { key: "twitter", label: "X / TWITTER" },
+              { key: "website", label: "WEBSITE" },
+              { key: "address", label: "STUDIO" },
+            ].map(({ key, label }) => {
+              const value = data.contact[key as keyof Contact];
+              const isLink =
+                key === "email" ? `mailto:${value}` :
+                key === "phone" ? `tel:${value.replace(/\s+/g, "")}` :
+                key === "website" ? (value.startsWith("http") ? value : `https://${value}`) :
+                key === "instagram" ? `https://instagram.com/${value.replace(/^@/, "")}` :
+                key === "twitter" ? `https://x.com/${value.replace(/^@/, "")}` :
+                null;
+
+              return (
+                <div key={key} className="border-t border-accent-faint pt-4">
+                  <p className="font-meta text-[10px] tracking-[4px] text-dim mb-2">{label}</p>
+                  {admin ? (
+                    <EditableText
+                      value={value}
+                      onChange={(v) => updateContact({ [key]: v } as Partial<Contact>)}
+                      editable
+                      className="font-display text-xl text-foreground"
+                    />
+                  ) : isLink ? (
+                    <a
+                      href={isLink}
+                      target={key === "email" || key === "phone" ? undefined : "_blank"}
+                      rel="noreferrer"
+                      className="font-display text-xl text-foreground hover:text-accent transition-colors break-words"
+                    >
+                      {value}
+                    </a>
+                  ) : (
+                    <p className="font-display text-xl text-foreground break-words">{value}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Footer — colophon */}
         <footer className="px-[80px] lg:px-[120px] py-20 border-t border-accent-soft grid grid-cols-12 gap-8 max-md:px-6 max-md:py-12">
           <div className="col-span-12 md:col-span-5">
-            <p className="font-display text-3xl mb-2">THE ART ARCHIVE</p>
-            <p className="font-meta text-[10px] tracking-[3px] text-dim">VOLUME I · MMXXVI</p>
+            <EditableText
+              value={data.footerTitle}
+              onChange={(v) => update({ footerTitle: v })}
+              editable={admin}
+              className="font-display text-3xl mb-2 block"
+            />
+            <EditableText
+              value={data.footerVolume}
+              onChange={(v) => update({ footerVolume: v })}
+              editable={admin}
+              className="font-meta text-[10px] tracking-[3px] text-dim"
+            />
           </div>
           <div className="col-span-6 md:col-span-3 border-t border-hairline pt-4">
             <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">COLOPHON</p>
-            <p className="text-[13px] text-foreground/80 leading-relaxed">Set in Playfair Display & Inter. Printed for the private collection.</p>
+            <EditableText
+              value={data.colophon}
+              onChange={(v) => update({ colophon: v })}
+              editable={admin}
+              multiline rows={3}
+              className="text-[13px] text-foreground/80 leading-relaxed"
+            />
           </div>
           <div className="col-span-6 md:col-span-2 border-t border-hairline pt-4">
             <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">EDITION</p>
-            <p className="text-[13px] text-foreground/80">№ 001 / 100</p>
+            <EditableText
+              value={data.edition}
+              onChange={(v) => update({ edition: v })}
+              editable={admin}
+              className="text-[13px] text-foreground/80"
+            />
           </div>
           <div className="col-span-12 md:col-span-2 border-t border-hairline pt-4 md:text-right">
-            <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">© 2026</p>
-            <p className="text-[13px] text-foreground/80">All works reserved</p>
+            <EditableText
+              value={data.copyright}
+              onChange={(v) => update({ copyright: v })}
+              editable={admin}
+              className="font-meta text-[10px] tracking-[3px] text-dim mb-2 block"
+            />
+            <EditableText
+              value={data.copyrightNote}
+              onChange={(v) => update({ copyrightNote: v })}
+              editable={admin}
+              className="text-[13px] text-foreground/80"
+            />
           </div>
         </footer>
       </main>
+
+      {/* Lightbox */}
+      {lightboxIndex !== null && lightboxIndex >= 0 && galleryItems.length > 0 && (
+        <Lightbox
+          items={galleryItems}
+          index={Math.min(lightboxIndex, galleryItems.length - 1)}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={(i) => setLightboxIndex(i)}
+        />
+      )}
+      {lightboxIndex === -1 && data.artistImage && (
+        <Lightbox
+          items={[{ src: data.artistImage, title: data.artistName, meta: "Portrait" }]}
+          index={0}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={() => {}}
+        />
+      )}
 
       {/* Hidden admin password prompt */}
       {showPrompt && (
