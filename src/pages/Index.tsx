@@ -752,8 +752,9 @@ const Index = () => {
                 setLightboxIndex(-1);
               } : undefined}
             />
-            <div className="flex justify-between mt-4 font-meta text-[10px] tracking-[3px] text-dim">
-              <span>PORTRAIT</span><span>STUDIO ARCHIVE</span>
+            <div className="flex justify-between mt-4 font-meta text-[10px] tracking-[3px] text-dim gap-4">
+              <EditableText value={L("portraitCaption")} onChange={(v)=>updateLabel("portraitCaption", v)} editable={admin} className="font-meta" />
+              <EditableText value={L("portraitArchive")} onChange={(v)=>updateLabel("portraitArchive", v)} editable={admin} className="font-meta text-right" />
             </div>
           </div>
         </section>
