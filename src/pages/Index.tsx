@@ -765,16 +765,21 @@ const Index = () => {
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
             <div className="flex flex-col items-center gap-6 relative">
-              <span className="font-meta text-[10px] tracking-[6px] text-dim">— END OF PROLOGUE —</span>
+              <EditableText value={L("prologueEnd")} onChange={(v)=>updateLabel("prologueEnd", v)} editable={admin}
+                className="font-meta text-[10px] tracking-[6px] text-dim" />
               <div className="flex items-center gap-4">
                 <span className="w-16 h-px bg-accent/40" />
-                <span className="font-display italic text-3xl md:text-5xl text-accent">II.</span>
+                <EditableText value={L("portfolioRoman")} onChange={(v)=>updateLabel("portfolioRoman", v)} editable={admin}
+                  className="font-display italic text-3xl md:text-5xl text-accent" />
                 <span className="w-16 h-px bg-accent/40" />
               </div>
-              <h2 className="font-display text-[clamp(32px,5vw,56px)] tracking-tight text-center px-6">
-                The <span className="italic">Portfolio</span>
-              </h2>
-              <span className="font-meta text-[10px] tracking-[5px] text-accent">{String(total).padStart(2, "0")} PLATES TO FOLLOW</span>
+              <EditableText value={L("portfolioHeading")} onChange={(v)=>updateLabel("portfolioHeading", v)} editable={admin}
+                className="font-display text-[clamp(32px,5vw,56px)] tracking-tight text-center px-6 block" />
+              <span className="font-meta text-[10px] tracking-[5px] text-accent flex items-center gap-2">
+                {String(total).padStart(2, "0")}
+                <EditableText value={L("platesFollow")} onChange={(v)=>updateLabel("platesFollow", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[5px] text-accent" />
+              </span>
               <div className="flex gap-2 mt-2">
                 <span className="w-1 h-1 rounded-full bg-accent" />
                 <span className="w-1 h-1 rounded-full bg-accent/60" />
