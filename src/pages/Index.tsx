@@ -875,7 +875,8 @@ const Index = () => {
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <div>
-                    <p className="font-meta text-[10px] tracking-[4px] text-dim">PLATE</p>
+                    <EditableText value={L("plateLabel")} onChange={(v)=>updateLabel("plateLabel", v)} editable={admin}
+                      className="font-meta text-[10px] tracking-[4px] text-dim block" />
                     <p className="font-meta text-[10px] tracking-[4px] text-dim">№ {String(idx + 1).padStart(3, "0")}</p>
                   </div>
                 </div>
