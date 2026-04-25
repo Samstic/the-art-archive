@@ -839,10 +839,11 @@ const Index = () => {
                     label={`UPLOAD ARTWORK ${String(idx + 1).padStart(2, "0")}`}
                     editable={admin}
                     ratio={t.ratio}
+                    frame={frame}
                     onView={art.image ? () => openLightboxFor(art.id) : undefined}
                   />
-                  <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right">
-                    FIG. {String(idx + 1).padStart(2, "0")}
+                  <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right uppercase">
+                    FIG. {String(idx + 1).padStart(2, "0")} · <span className="text-accent">{frame} frame</span>
                   </p>
                 </div>
 
