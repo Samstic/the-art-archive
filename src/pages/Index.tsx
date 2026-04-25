@@ -476,6 +476,7 @@ const Index = () => {
           ...DEFAULT_DATA,
           ...incoming,
           contact: { ...DEFAULT_DATA.contact, ...(incoming.contact || {}) },
+          labels: { ...DEFAULT_LABELS, ...(incoming.labels || {}) },
         });
       }
       setLoading(false);
