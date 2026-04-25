@@ -968,7 +968,8 @@ const Index = () => {
 
         {data.artworks.length === 0 && !admin && (
           <section className="px-[80px] lg:px-[120px] py-24 max-md:px-6 text-center border-t border-hairline">
-            <p className="font-meta text-[11px] tracking-[4px] text-dim">CATALOG IN PREPARATION</p>
+            <EditableText value={L("catalogPrep")} onChange={(v)=>updateLabel("catalogPrep", v)} editable={admin}
+              className="font-meta text-[11px] tracking-[4px] text-dim" />
           </section>
         )}
 
@@ -978,7 +979,7 @@ const Index = () => {
               onClick={addArtwork}
               className="font-meta text-xs tracking-[3px] text-accent border border-accent-soft px-8 py-4 hover:bg-accent hover:text-accent-foreground transition-colors"
             >
-              + ADD ARTWORK
+              {L("addArtwork")}
             </button>
           </section>
         )}
@@ -987,14 +988,16 @@ const Index = () => {
         <section className="page bg-panel border-t border-accent-soft px-[80px] lg:px-[120px] py-[100px] grid grid-cols-12 gap-10 max-md:px-6 max-md:py-16 max-md:gap-8">
           <div className="col-span-12 md:col-span-5">
             <div className="flex items-center gap-3 mb-5">
-              <span className="font-meta text-[11px] tracking-[5px] text-accent">§ ✉</span>
+              <EditableText value={L("contactSymbol")} onChange={(v)=>updateLabel("contactSymbol", v)} editable={admin}
+                className="font-meta text-[11px] tracking-[5px] text-accent" />
               <span className="w-12 h-px bg-accent" />
-              <span className="font-meta text-[11px] tracking-[4px] text-dim">CORRESPONDENCE</span>
+              <EditableText value={L("contactSection")} onChange={(v)=>updateLabel("contactSection", v)} editable={admin}
+                className="font-meta text-[11px] tracking-[4px] text-dim" />
             </div>
-            <h2 className="font-display text-[clamp(36px,5vw,60px)] leading-[1.05] mb-6">Get in touch</h2>
-            <p className="text-foreground/75 text-[15px] leading-[1.85] max-w-md">
-              For inquiries about availability, commissions, exhibitions, or studio visits — please reach out through any of the channels.
-            </p>
+            <EditableText value={L("contactHeading")} onChange={(v)=>updateLabel("contactHeading", v)} editable={admin}
+              className="font-display text-[clamp(36px,5vw,60px)] leading-[1.05] mb-6 block" />
+            <EditableText value={L("contactBlurb")} onChange={(v)=>updateLabel("contactBlurb", v)} editable={admin} multiline rows={4}
+              className="text-foreground/75 text-[15px] leading-[1.85] max-w-md block" />
           </div>
 
           <div className="col-span-12 md:col-span-7 grid grid-cols-2 gap-x-10 gap-y-8 max-md:grid-cols-1">
