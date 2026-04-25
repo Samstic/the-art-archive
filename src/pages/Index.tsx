@@ -686,15 +686,18 @@ const Index = () => {
             <div className="grid grid-cols-3 gap-6 mt-16 max-w-md mx-auto md:mx-0">
               <div>
                 <p className="font-display text-3xl text-accent">{String(total).padStart(2, "0")}</p>
-                <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">WORKS</p>
+                <EditableText value={L("worksLabel")} onChange={(v)=>updateLabel("worksLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim mt-1 block" />
               </div>
               <div>
                 <p className="font-display text-3xl text-accent">I</p>
-                <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">VOLUME</p>
+                <EditableText value={L("volumeStatLabel")} onChange={(v)=>updateLabel("volumeStatLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim mt-1 block" />
               </div>
               <div>
                 <p className="font-display text-3xl text-accent">26</p>
-                <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">EDITION</p>
+                <EditableText value={L("editionStatLabel")} onChange={(v)=>updateLabel("editionStatLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim mt-1 block" />
               </div>
             </div>
           </div>
