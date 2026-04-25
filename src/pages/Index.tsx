@@ -104,7 +104,7 @@ const useTheme = () => {
   return { theme, cycle };
 };
 
-/* ---------- Lightbox (zoom/pan + gallery navigation) ---------- */
+/* ---------- Lightbox (mouse wheel + pinch zoom, drag pan, tap empty to close) ---------- */
 const Lightbox = ({
   items, index, onClose, onNavigate,
 }: {
@@ -115,28 +115,59 @@ const Lightbox = ({
 }) => {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setZoom(1); setOffset({ x: 0, y: 0 }); }, [index]);
 
+  // Lock body scroll & block other interactions
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      e.stopPropagation();
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") onNavigate((index + 1) % items.length);
       if (e.key === "ArrowLeft") onNavigate((index - 1 + items.length) % items.length);
-      if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(z + 0.25, 4));
-      if (e.key === "-") setZoom((z) => Math.max(z - 0.25, 1));
       if (e.key === "0") { setZoom(1); setOffset({ x: 0, y: 0 }); }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [index, items.length, onClose, onNavigate]);
+
+  // Wheel zoom on stage (non-passive to preventDefault)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.0025;
+      setZoom((z) => {
+        const next = Math.min(Math.max(z + delta * z, 1), 6);
+        if (next === 1) setOffset({ x: 0, y: 0 });
+        return next;
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel as EventListener);
+  }, []);
 
   const item = items[index];
   if (!item) return null;
 
+  const dist = (t1: { clientX: number; clientY: number }, t2: { clientX: number; clientY: number }) =>
+    Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
   return (
-    <div className="fixed inset-0 z-[3000] bg-background/95 backdrop-blur-md flex flex-col">
+    <div
+      className="fixed inset-0 z-[3000] bg-background/95 backdrop-blur-md flex flex-col"
+      onContextMenu={(e) => e.preventDefault()}
+    >
       {/* Top bar */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-hairline">
         <div className="min-w-0">
@@ -145,33 +176,71 @@ const Lightbox = ({
         </div>
         <div className="flex items-center gap-3">
           <span className="font-meta text-[10px] tracking-[3px] text-dim">{index + 1} / {items.length}</span>
-          <button onClick={() => setZoom((z) => Math.max(z - 0.25, 1))} className="text-dim hover:text-accent text-sm px-2" aria-label="Zoom out">−</button>
-          <span className="font-meta text-[10px] tracking-[2px] text-dim w-10 text-center">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom((z) => Math.min(z + 0.25, 4))} className="text-dim hover:text-accent text-sm px-2" aria-label="Zoom in">+</button>
+          <span className="font-meta text-[10px] tracking-[2px] text-dim w-12 text-center">{Math.round(zoom * 100)}%</span>
           <button onClick={onClose} className="text-dim hover:text-accent ml-2" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
       </div>
 
-      {/* Image stage */}
+      {/* Helper hint */}
+      <div className="text-center font-meta text-[9px] tracking-[3px] text-dim py-2 border-b border-hairline">
+        SCROLL OR PINCH TO ZOOM · DRAG TO PAN · TAP EMPTY AREA TO CLOSE
+      </div>
+
+      {/* Image stage — clicking empty area closes */}
       <div
-        className="flex-1 relative overflow-hidden flex items-center justify-center select-none"
-        onMouseDown={(e) => { if (zoom > 1) dragRef.current = { x: e.clientX - offset.x, y: e.clientY - offset.y }; }}
-        onMouseMove={(e) => { if (dragRef.current) setOffset({ x: e.clientX - dragRef.current.x, y: e.clientY - dragRef.current.y }); }}
+        ref={stageRef}
+        className="flex-1 relative overflow-hidden flex items-center justify-center select-none touch-none"
+        onClick={(e) => {
+          // close only if click is on the empty stage (not the image / nav)
+          if (e.target === e.currentTarget) onClose();
+        }}
+        onMouseDown={(e) => {
+          if (zoom > 1) dragRef.current = { x: e.clientX - offset.x, y: e.clientY - offset.y, moved: false };
+        }}
+        onMouseMove={(e) => {
+          if (dragRef.current) {
+            dragRef.current.moved = true;
+            setOffset({ x: e.clientX - dragRef.current.x, y: e.clientY - dragRef.current.y });
+          }
+        }}
         onMouseUp={() => { dragRef.current = null; }}
         onMouseLeave={() => { dragRef.current = null; }}
         onDoubleClick={() => { setZoom((z) => (z === 1 ? 2 : 1)); setOffset({ x: 0, y: 0 }); }}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) {
+            pinchRef.current = { dist: dist(e.touches[0], e.touches[1]), zoom };
+          } else if (e.touches.length === 1 && zoom > 1) {
+            const t = e.touches[0];
+            dragRef.current = { x: t.clientX - offset.x, y: t.clientY - offset.y, moved: false };
+          }
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2 && pinchRef.current) {
+            const d = dist(e.touches[0], e.touches[1]);
+            const next = Math.min(Math.max(pinchRef.current.zoom * (d / pinchRef.current.dist), 1), 6);
+            setZoom(next);
+            if (next === 1) setOffset({ x: 0, y: 0 });
+          } else if (e.touches.length === 1 && dragRef.current) {
+            const t = e.touches[0];
+            dragRef.current.moved = true;
+            setOffset({ x: t.clientX - dragRef.current.x, y: t.clientY - dragRef.current.y });
+          }
+        }}
+        onTouchEnd={(e) => {
+          if (e.touches.length < 2) pinchRef.current = null;
+          if (e.touches.length === 0) dragRef.current = null;
+        }}
         style={{ cursor: zoom > 1 ? (dragRef.current ? "grabbing" : "grab") : "zoom-in" }}
       >
-        {/* nav buttons */}
         {items.length > 1 && (
           <>
             <button
-              onClick={() => onNavigate((index - 1 + items.length) % items.length)}
+              onClick={(e) => { e.stopPropagation(); onNavigate((index - 1 + items.length) % items.length); }}
               className="absolute left-4 top-1/2 -translate-y-1/2 p-3 text-dim hover:text-accent bg-background/40 hover:bg-background/70 transition rounded-full z-10"
               aria-label="Previous"
             ><ChevronLeft className="w-6 h-6" /></button>
             <button
-              onClick={() => onNavigate((index + 1) % items.length)}
+              onClick={(e) => { e.stopPropagation(); onNavigate((index + 1) % items.length); }}
               className="absolute right-4 top-1/2 -translate-y-1/2 p-3 text-dim hover:text-accent bg-background/40 hover:bg-background/70 transition rounded-full z-10"
               aria-label="Next"
             ><ChevronRight className="w-6 h-6" /></button>
@@ -182,8 +251,9 @@ const Lightbox = ({
           src={item.src}
           alt={item.title}
           draggable={false}
-          className="max-w-[92vw] max-h-[78vh] object-contain transition-transform duration-200 shadow-elegant"
-          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+          onClick={(e) => e.stopPropagation()}
+          className="max-w-[92vw] max-h-[72vh] object-contain transition-transform duration-150 shadow-elegant"
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`, transformOrigin: "center" }}
         />
       </div>
 
@@ -620,31 +690,91 @@ const Index = () => {
           </div>
         </section>
 
-        {/* ===== ARTWORKS ===== */}
+        {/* ===== DIVIDER: ABOUT → PORTFOLIO ===== */}
+        {data.artworks.length > 0 && (
+          <section className="relative bg-background border-t border-accent-soft py-24 max-md:py-16 overflow-hidden">
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
+            <div className="flex flex-col items-center gap-6 relative">
+              <span className="font-meta text-[10px] tracking-[6px] text-dim">— END OF PROLOGUE —</span>
+              <div className="flex items-center gap-4">
+                <span className="w-16 h-px bg-accent/40" />
+                <span className="font-display italic text-3xl md:text-5xl text-accent">II.</span>
+                <span className="w-16 h-px bg-accent/40" />
+              </div>
+              <h2 className="font-display text-[clamp(32px,5vw,56px)] tracking-tight text-center px-6">
+                The <span className="italic">Portfolio</span>
+              </h2>
+              <span className="font-meta text-[10px] tracking-[5px] text-accent">{String(total).padStart(2, "0")} PLATES TO FOLLOW</span>
+              <div className="flex gap-2 mt-2">
+                <span className="w-1 h-1 rounded-full bg-accent" />
+                <span className="w-1 h-1 rounded-full bg-accent/60" />
+                <span className="w-1 h-1 rounded-full bg-accent/30" />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ===== ARTWORKS — SCATTERED EDITORIAL LAYOUT ===== */}
         {data.artworks.map((art, idx) => {
-          const imageRight = idx % 2 === 1;
-          const ratios = [
-            { img: "md:col-span-7", txt: "md:col-span-5" },
-            { img: "md:col-span-5", txt: "md:col-span-7" },
-            { img: "md:col-span-6", txt: "md:col-span-6" },
+          // Stable pseudo-random per index — varies layout dramatically
+          const seed = (art.id * 9301 + 49297) % 233280;
+          const rand = (n: number) => ((seed * (n + 1)) % 100) / 100;
+
+          // Rotating layout templates — none predictable
+          const templates = [
+            // 0: image left huge, text small bottom-right
+            { imgCol: "md:col-span-8 md:col-start-1", imgRow: "md:row-span-2", txtCol: "md:col-span-4 md:col-start-9", txtRow: "md:row-start-2", ratio: "aspect-[4/5]", txtAlign: "text-left" },
+            // 1: text left tall, image right offset down
+            { imgCol: "md:col-span-6 md:col-start-7", imgRow: "md:row-start-2", txtCol: "md:col-span-5 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-square", txtAlign: "text-left" },
+            // 2: image center wide, text below split
+            { imgCol: "md:col-span-10 md:col-start-2", imgRow: "md:row-start-1", txtCol: "md:col-span-8 md:col-start-3", txtRow: "md:row-start-2", ratio: "aspect-[16/9]", txtAlign: "text-center" },
+            // 3: image small top-right, text big left
+            { imgCol: "md:col-span-4 md:col-start-9", imgRow: "md:row-start-1", txtCol: "md:col-span-7 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-[3/4]", txtAlign: "text-left" },
+            // 4: text right narrow, image left tall
+            { imgCol: "md:col-span-7 md:col-start-1", imgRow: "md:row-start-1", txtCol: "md:col-span-4 md:col-start-9", txtRow: "md:row-start-1", ratio: "aspect-[3/4]", txtAlign: "text-left" },
+            // 5: image bottom centered, text top offset
+            { imgCol: "md:col-span-7 md:col-start-3", imgRow: "md:row-start-2", txtCol: "md:col-span-5 md:col-start-7", txtRow: "md:row-start-1", ratio: "aspect-[5/4]", txtAlign: "text-right" },
           ];
-          const r = ratios[idx % ratios.length];
+          const t = templates[idx % templates.length];
+
+          // Scatter: random translate + slight tilt
+          const tiltImg = (rand(1) - 0.5) * 3; // -1.5 to 1.5 deg
+          const transY = (rand(2) - 0.5) * 40; // -20 to 20 px
+          const transX = (rand(3) - 0.5) * 30;
+
+          const bgs = ["bg-panel", "bg-background", "bg-soft"];
+          const bg = bgs[idx % bgs.length];
 
           return (
             <section
               key={art.id}
-              className={`page ${idx % 2 === 0 ? "bg-panel" : "bg-background"} border-t border-hairline min-h-screen px-[80px] lg:px-[120px] py-[100px] relative max-md:px-6 max-md:py-16`}
+              className={`page ${bg} border-t-2 border-accent/20 min-h-screen px-[80px] lg:px-[120px] py-[100px] relative max-md:px-6 max-md:py-16 overflow-hidden`}
             >
+              {/* Floating plate marker — scattered */}
+              <div
+                className="absolute font-display text-[clamp(120px,22vw,280px)] leading-none text-accent/[0.06] pointer-events-none select-none"
+                style={{
+                  top: `${10 + rand(4) * 30}%`,
+                  left: idx % 2 === 0 ? `${rand(5) * 10}%` : "auto",
+                  right: idx % 2 === 1 ? `${rand(5) * 10}%` : "auto",
+                  transform: `rotate(${tiltImg * 2}deg)`,
+                }}
+              >
+                {String(idx + 1).padStart(2, "0")}
+              </div>
+
               {admin && (
                 <button
                   onClick={() => removeArtwork(art.id)}
-                  className="absolute top-6 right-8 text-[10px] tracking-[2px] text-dim hover:text-destructive transition-colors z-10"
+                  className="absolute top-6 right-8 text-[10px] tracking-[2px] text-dim hover:text-destructive transition-colors z-20"
                 >
                   REMOVE
                 </button>
               )}
 
-              <div className="flex items-end justify-between mb-12 max-md:mb-8">
+              {/* Header strip */}
+              <div className="flex items-end justify-between mb-12 max-md:mb-8 relative z-10">
                 <div className="flex items-center gap-4">
                   <span className="font-display text-5xl text-accent leading-none">
                     {String(idx + 1).padStart(2, "0")}
@@ -659,14 +789,18 @@ const Index = () => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-12 gap-12 items-center max-md:gap-8">
-                <div className={`col-span-12 ${r.img} ${imageRight ? "md:order-2" : ""} relative`}>
+              {/* Scattered grid */}
+              <div className="grid grid-cols-1 md:grid-cols-12 md:auto-rows-auto gap-y-10 gap-x-8 relative z-10">
+                <div
+                  className={`${t.imgCol} ${t.imgRow} relative`}
+                  style={{ transform: `translate(${transX}px, ${transY}px) rotate(${tiltImg}deg)` }}
+                >
                   <ImageSlot
                     src={art.image}
                     onChange={(url) => updateArt(art.id, { image: url })}
                     label={`UPLOAD ARTWORK ${String(idx + 1).padStart(2, "0")}`}
                     editable={admin}
-                    ratio={idx % 3 === 0 ? "aspect-[4/5]" : idx % 3 === 1 ? "aspect-square" : "aspect-[3/4]"}
+                    ratio={t.ratio}
                     onView={art.image ? () => openLightboxFor(art.id) : undefined}
                   />
                   <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right">
@@ -674,8 +808,8 @@ const Index = () => {
                   </p>
                 </div>
 
-                <div className={`col-span-12 ${r.txt} ${imageRight ? "md:order-1" : ""} flex flex-col gap-5`}>
-                  <div className="flex items-center gap-3">
+                <div className={`${t.txtCol} ${t.txtRow} flex flex-col gap-5 ${t.txtAlign}`}>
+                  <div className={`flex items-center gap-3 ${t.txtAlign === "text-right" ? "justify-end" : t.txtAlign === "text-center" ? "justify-center" : ""}`}>
                     <span className="w-10 h-px bg-accent" />
                     <EditableText
                       value={art.meta}
@@ -689,25 +823,21 @@ const Index = () => {
                     value={art.title}
                     onChange={(v) => updateArt(art.id, { title: v })}
                     editable={admin}
-                    className="font-display text-[clamp(36px,5vw,60px)] leading-[1.05]"
+                    className="font-display text-[clamp(32px,4.5vw,56px)] leading-[1.05]"
                   />
 
-                  <div className="grid grid-cols-12 gap-4 mt-4">
-                    <div className="col-span-3 md:col-span-2 border-t border-accent-soft pt-3">
-                      <p className="font-meta text-[10px] tracking-[3px] text-dim">NOTE</p>
-                    </div>
-                    <div className="col-span-9 md:col-span-10 border-t border-hairline pt-3">
-                      <EditableText
-                        value={art.desc}
-                        onChange={(v) => updateArt(art.id, { desc: v })}
-                        editable={admin}
-                        multiline rows={5}
-                        className="text-foreground/85 leading-[1.85] text-[15px]"
-                      />
-                    </div>
+                  <div className="border-t border-accent-soft pt-3">
+                    <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">NOTE</p>
+                    <EditableText
+                      value={art.desc}
+                      onChange={(v) => updateArt(art.id, { desc: v })}
+                      editable={admin}
+                      multiline rows={5}
+                      className="text-foreground/85 leading-[1.85] text-[15px]"
+                    />
                   </div>
 
-                  <div className="flex items-end justify-between mt-6 pt-5 border-t border-hairline">
+                  <div className={`flex items-end justify-between mt-4 pt-5 border-t border-hairline gap-4 ${t.txtAlign === "text-right" ? "flex-row-reverse" : ""}`}>
                     <div>
                       <p className="font-meta text-[10px] tracking-[3px] text-dim mb-1">VALUATION</p>
                       <EditableText
