@@ -1002,13 +1002,13 @@ const Index = () => {
 
           <div className="col-span-12 md:col-span-7 grid grid-cols-2 gap-x-10 gap-y-8 max-md:grid-cols-1">
             {[
-              { key: "phone", label: "TELEPHONE" },
-              { key: "email", label: "ELECTRONIC MAIL" },
-              { key: "instagram", label: "INSTAGRAM" },
-              { key: "twitter", label: "X / TWITTER" },
-              { key: "website", label: "WEBSITE" },
-              { key: "address", label: "STUDIO" },
-            ].map(({ key, label }) => {
+              { key: "phone", labelKey: "labelPhone" },
+              { key: "email", labelKey: "labelEmail" },
+              { key: "instagram", labelKey: "labelInstagram" },
+              { key: "twitter", labelKey: "labelTwitter" },
+              { key: "website", labelKey: "labelWebsite" },
+              { key: "address", labelKey: "labelAddress" },
+            ].map(({ key, labelKey }) => {
               const value = data.contact[key as keyof Contact];
               const isLink =
                 key === "email" ? `mailto:${value}` :
@@ -1020,7 +1020,8 @@ const Index = () => {
 
               return (
                 <div key={key} className="border-t border-accent-faint pt-4">
-                  <p className="font-meta text-[10px] tracking-[4px] text-dim mb-2">{label}</p>
+                  <EditableText value={L(labelKey)} onChange={(v)=>updateLabel(labelKey, v)} editable={admin}
+                    className="font-meta text-[10px] tracking-[4px] text-dim mb-2 block" />
                   {admin ? (
                     <EditableText
                       value={value}
