@@ -541,6 +541,11 @@ const Index = () => {
     setData((d) => ({ ...d, contact: { ...d.contact, ...patch } }));
     setDirty(true);
   };
+  const updateLabel = (key: string, v: string) => {
+    setData((d) => ({ ...d, labels: { ...d.labels, [key]: v } }));
+    setDirty(true);
+  };
+  const L = (key: string) => data.labels?.[key] ?? DEFAULT_LABELS[key] ?? "";
   const updateArt = (id: number, patch: Partial<Artwork>) => {
     setData((d) => ({ ...d, artworks: d.artworks.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
     setDirty(true);
