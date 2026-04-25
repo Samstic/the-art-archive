@@ -900,28 +900,31 @@ const Index = () => {
                     frame={frame}
                     onView={art.image ? () => openLightboxFor(art.id) : undefined}
                   />
-                  <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right uppercase">
-                    FIG. {String(idx + 1).padStart(2, "0")} · <span className="text-accent">{frame} frame</span>
+                  <p className="font-meta text-[11px] tracking-[3px] text-dim mt-3 text-right uppercase flex items-center justify-end gap-2">
+                    <EditableText value={L("figLabel")} onChange={(v)=>updateLabel("figLabel", v)} editable={admin}
+                      className="font-meta" />
+                    {String(idx + 1).padStart(2, "0")} · <span className="text-accent">{frame}</span>
                   </p>
                 </div>
 
-                <div className={`${t.txtCol} ${t.txtRow} flex flex-col gap-5 ${t.txtAlign}`}>
-                  <div className={`flex items-center gap-3 ${t.txtAlign === "text-right" ? "justify-end" : t.txtAlign === "text-center" ? "justify-center" : ""}`}>
-                    <span className="w-10 h-px bg-accent" />
-                    <EditableText
-                      value={art.meta}
-                      onChange={(v) => updateArt(art.id, { meta: v })}
-                      editable={admin}
-                      className="font-meta text-[11px] tracking-[3px] text-accent uppercase"
-                    />
-                  </div>
-
+                <div className={`${t.txtCol} ${t.txtRow} flex flex-col gap-6 ${t.txtAlign}`}>
                   <EditableText
                     value={art.title}
                     onChange={(v) => updateArt(art.id, { title: v })}
                     editable={admin}
-                    className="font-display text-[clamp(32px,4.5vw,56px)] leading-[1.05]"
+                    className="font-display text-[clamp(36px,5vw,64px)] leading-[1.05]"
                   />
+
+                  {/* MEDIUM / SIZE / YEAR — given more size and visual weight */}
+                  <div className={`flex flex-wrap items-center gap-3 ${t.txtAlign === "text-right" ? "justify-end" : t.txtAlign === "text-center" ? "justify-center" : ""}`}>
+                    <span className="w-10 h-px bg-accent shrink-0" />
+                    <EditableText
+                      value={art.meta}
+                      onChange={(v) => updateArt(art.id, { meta: v })}
+                      editable={admin}
+                      className="font-display italic text-[clamp(18px,2vw,26px)] text-foreground leading-snug tracking-wide"
+                    />
+                  </div>
 
                   <div className="border-t border-accent-soft pt-3">
                     <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">NOTE</p>
