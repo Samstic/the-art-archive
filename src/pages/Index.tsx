@@ -160,7 +160,7 @@ const Lightbox = ({
   const item = items[index];
   if (!item) return null;
 
-  const dist = (t1: Touch, t2: Touch) =>
+  const dist = (t1: { clientX: number; clientY: number }, t2: { clientX: number; clientY: number }) =>
     Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 
   return (
