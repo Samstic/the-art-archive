@@ -276,8 +276,21 @@ const Lightbox = ({
 };
 
 /* ---------- Image slot (object-contain + framing + click to view) ---------- */
+type FrameVariant = "gilded" | "museum" | "brutal" | "floating" | "pin" | "shadowbox" | "polaroid" | "hairline";
+
+const FRAME_CLASSES: Record<FrameVariant, string> = {
+  gilded: "frame-gilded corner-ornament",
+  museum: "frame-museum",
+  brutal: "frame-brutal",
+  floating: "frame-floating",
+  pin: "frame-pin",
+  shadowbox: "frame-shadowbox",
+  polaroid: "frame-polaroid",
+  hairline: "frame-hairline",
+};
+
 const ImageSlot = ({
-  src, onChange, label, editable, className = "", ratio = "aspect-[4/5]", onView,
+  src, onChange, label, editable, className = "", ratio = "aspect-[4/5]", onView, frame = "museum",
 }: {
   src?: string | null;
   onChange: (url: string) => void;
@@ -286,6 +299,7 @@ const ImageSlot = ({
   className?: string;
   ratio?: string;
   onView?: () => void;
+  frame?: FrameVariant;
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -316,10 +330,8 @@ const ImageSlot = ({
         editable || (src && onView) ? "cursor-pointer" : ""
       }`}
     >
-      {/* Outer frame with extra padding so the artwork "frame" is visible */}
-      <div className="absolute inset-0 bg-soft border border-accent-faint shadow-elegant p-3 md:p-5 flex items-center justify-center overflow-hidden">
-        {/* Inner mat */}
-        <div className="relative w-full h-full bg-background/40 flex items-center justify-center overflow-hidden">
+      <div className={`absolute inset-0 ${FRAME_CLASSES[frame]} flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:-translate-y-1`}>
+        <div className="frame-well relative w-full h-full bg-background/40 flex items-center justify-center overflow-hidden">
           {src ? (
             <img
               src={src}
@@ -332,9 +344,14 @@ const ImageSlot = ({
             </span>
           )}
         </div>
+        {/* Frame label/plaque */}
+        {src && (
+          <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-background border border-accent-soft text-accent font-meta text-[8px] tracking-[3px] px-2 py-0.5 uppercase opacity-0 group-hover:opacity-100 transition-opacity z-20">
+            {frame}
+          </span>
+        )}
       </div>
 
-      {/* Hover overlay for view */}
       {src && onView && !editable && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/0 group-hover:bg-background/30 transition-colors pointer-events-none">
           <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2 bg-background/80 border border-accent-soft text-accent font-meta text-[10px] tracking-[3px] px-3 py-2">
@@ -679,6 +696,7 @@ const Index = () => {
               label="UPLOAD ARTIST PORTRAIT"
               editable={admin}
               ratio="aspect-[4/5]"
+              frame="gilded"
               onView={data.artistImage ? () => {
                 // open a one-off lightbox containing only the portrait
                 setLightboxIndex(-1);
@@ -721,22 +739,43 @@ const Index = () => {
           const seed = (art.id * 9301 + 49297) % 233280;
           const rand = (n: number) => ((seed * (n + 1)) % 100) / 100;
 
-          // Rotating layout templates — none predictable
-          const templates = [
+          // 14 distinct layout templates — wide variety of arrangements
+          const templates: { imgCol: string; imgRow: string; txtCol: string; txtRow: string; ratio: string; txtAlign: string }[] = [
             // 0: image left huge, text small bottom-right
-            { imgCol: "md:col-span-8 md:col-start-1", imgRow: "md:row-span-2", txtCol: "md:col-span-4 md:col-start-9", txtRow: "md:row-start-2", ratio: "aspect-[4/5]", txtAlign: "text-left" },
+            { imgCol: "md:col-span-8 md:col-start-1", imgRow: "md:row-span-2 md:row-start-1", txtCol: "md:col-span-4 md:col-start-9", txtRow: "md:row-start-2", ratio: "aspect-[4/5]", txtAlign: "text-left" },
             // 1: text left tall, image right offset down
             { imgCol: "md:col-span-6 md:col-start-7", imgRow: "md:row-start-2", txtCol: "md:col-span-5 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-square", txtAlign: "text-left" },
-            // 2: image center wide, text below split
+            // 2: image center wide cinematic, text below center
             { imgCol: "md:col-span-10 md:col-start-2", imgRow: "md:row-start-1", txtCol: "md:col-span-8 md:col-start-3", txtRow: "md:row-start-2", ratio: "aspect-[16/9]", txtAlign: "text-center" },
             // 3: image small top-right, text big left
             { imgCol: "md:col-span-4 md:col-start-9", imgRow: "md:row-start-1", txtCol: "md:col-span-7 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-[3/4]", txtAlign: "text-left" },
             // 4: text right narrow, image left tall
             { imgCol: "md:col-span-7 md:col-start-1", imgRow: "md:row-start-1", txtCol: "md:col-span-4 md:col-start-9", txtRow: "md:row-start-1", ratio: "aspect-[3/4]", txtAlign: "text-left" },
-            // 5: image bottom centered, text top offset
+            // 5: image bottom centered, text top right
             { imgCol: "md:col-span-7 md:col-start-3", imgRow: "md:row-start-2", txtCol: "md:col-span-5 md:col-start-7", txtRow: "md:row-start-1", ratio: "aspect-[5/4]", txtAlign: "text-right" },
+            // 6: portrait image far-left edge, text far-right edge
+            { imgCol: "md:col-span-5 md:col-start-1", imgRow: "md:row-start-1", txtCol: "md:col-span-5 md:col-start-8", txtRow: "md:row-start-1", ratio: "aspect-[2/3]", txtAlign: "text-right" },
+            // 7: square image dead center, text overlap top-left
+            { imgCol: "md:col-span-6 md:col-start-4", imgRow: "md:row-start-2", txtCol: "md:col-span-4 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-square", txtAlign: "text-left" },
+            // 8: image right small, text fills left + bottom
+            { imgCol: "md:col-span-5 md:col-start-8", imgRow: "md:row-start-1", txtCol: "md:col-span-7 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-square", txtAlign: "text-left" },
+            // 9: panoramic top, text below right
+            { imgCol: "md:col-span-12 md:col-start-1", imgRow: "md:row-start-1", txtCol: "md:col-span-6 md:col-start-7", txtRow: "md:row-start-2", ratio: "aspect-[21/9]", txtAlign: "text-right" },
+            // 10: text top-center, image below large
+            { imgCol: "md:col-span-9 md:col-start-2", imgRow: "md:row-start-2", txtCol: "md:col-span-6 md:col-start-4", txtRow: "md:row-start-1", ratio: "aspect-[5/4]", txtAlign: "text-center" },
+            // 11: image left tall slim, text right wide
+            { imgCol: "md:col-span-4 md:col-start-1", imgRow: "md:row-start-1", txtCol: "md:col-span-7 md:col-start-6", txtRow: "md:row-start-1", ratio: "aspect-[2/3]", txtAlign: "text-left" },
+            // 12: image right tall, text left narrow
+            { imgCol: "md:col-span-5 md:col-start-8", imgRow: "md:row-start-1", txtCol: "md:col-span-6 md:col-start-1", txtRow: "md:row-start-1", ratio: "aspect-[3/4]", txtAlign: "text-left" },
+            // 13: small image top-left, text bottom-right (asymmetric)
+            { imgCol: "md:col-span-5 md:col-start-1", imgRow: "md:row-start-1", txtCol: "md:col-span-6 md:col-start-7", txtRow: "md:row-start-2", ratio: "aspect-square", txtAlign: "text-right" },
           ];
-          const t = templates[idx % templates.length];
+          // Use seed-based pick (not just idx) to feel even more shuffled
+          const t = templates[(idx * 7 + Math.floor(rand(6) * templates.length)) % templates.length];
+
+          // Frame variants — shuffle by id
+          const frames: FrameVariant[] = ["museum", "gilded", "floating", "shadowbox", "hairline", "brutal", "pin", "polaroid"];
+          const frame = frames[(art.id * 3 + idx) % frames.length];
 
           // Scatter: random translate + slight tilt
           const tiltImg = (rand(1) - 0.5) * 3; // -1.5 to 1.5 deg
@@ -801,10 +840,11 @@ const Index = () => {
                     label={`UPLOAD ARTWORK ${String(idx + 1).padStart(2, "0")}`}
                     editable={admin}
                     ratio={t.ratio}
+                    frame={frame}
                     onView={art.image ? () => openLightboxFor(art.id) : undefined}
                   />
-                  <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right">
-                    FIG. {String(idx + 1).padStart(2, "0")}
+                  <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right uppercase">
+                    FIG. {String(idx + 1).padStart(2, "0")} · <span className="text-accent">{frame} frame</span>
                   </p>
                 </div>
 
