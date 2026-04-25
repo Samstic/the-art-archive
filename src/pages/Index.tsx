@@ -725,7 +725,8 @@ const Index = () => {
             />
             <div className="grid grid-cols-12 gap-6">
               <div className="col-span-12 md:col-span-2 border-t border-accent-soft pt-3">
-                <p className="font-meta text-[10px] tracking-[3px] text-dim">BIO</p>
+                <EditableText value={L("bioLabel")} onChange={(v)=>updateLabel("bioLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim" />
               </div>
               <div className="col-span-12 md:col-span-10 border-t border-hairline pt-3">
                 <EditableText
