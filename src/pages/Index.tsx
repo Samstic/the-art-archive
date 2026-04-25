@@ -707,7 +707,8 @@ const Index = () => {
         <section className="page bg-background border-t border-hairline min-h-screen px-[80px] lg:px-[120px] py-[100px] grid grid-cols-12 gap-12 items-center max-md:px-6 max-md:py-16 max-md:gap-8">
           <div className="col-span-12 md:col-span-7">
             <div className="flex items-center gap-3 mb-5">
-              <span className="font-meta text-[11px] tracking-[5px] text-accent">§ 01</span>
+              <EditableText value={L("sectionNum")} onChange={(v)=>updateLabel("sectionNum", v)} editable={admin}
+                className="font-meta text-[11px] tracking-[5px] text-accent" />
               <span className="w-12 h-px bg-accent" />
               <EditableText
                 value={data.sectionLabel}
