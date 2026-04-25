@@ -634,7 +634,7 @@ const Index = () => {
       {/* Side index rail */}
       <aside className="fixed left-0 top-0 h-screen w-[60px] hidden lg:flex flex-col items-center justify-between py-[80px] pointer-events-none z-10">
         <span className="font-meta text-[10px] tracking-[4px] text-dim [writing-mode:vertical-rl] rotate-180">
-          MMXXVI · ARCHIVE
+          {L("archiveRail")}
         </span>
         <div className="w-px h-32 vrule" />
         <span className="font-meta text-[10px] tracking-[4px] text-dim [writing-mode:vertical-rl] rotate-180">
