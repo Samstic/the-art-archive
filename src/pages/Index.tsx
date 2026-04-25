@@ -927,7 +927,8 @@ const Index = () => {
                   </div>
 
                   <div className="border-t border-accent-soft pt-3">
-                    <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">NOTE</p>
+                    <EditableText value={L("noteLabel")} onChange={(v)=>updateLabel("noteLabel", v)} editable={admin}
+                      className="font-meta text-[10px] tracking-[3px] text-dim mb-2 block" />
                     <EditableText
                       value={art.desc}
                       onChange={(v) => updateArt(art.id, { desc: v })}
@@ -939,7 +940,8 @@ const Index = () => {
 
                   <div className={`flex items-end justify-between mt-4 pt-5 border-t border-hairline gap-4 ${t.txtAlign === "text-right" ? "flex-row-reverse" : ""}`}>
                     <div>
-                      <p className="font-meta text-[10px] tracking-[3px] text-dim mb-1">VALUATION</p>
+                      <EditableText value={L("valuationLabel")} onChange={(v)=>updateLabel("valuationLabel", v)} editable={admin}
+                        className="font-meta text-[10px] tracking-[3px] text-dim mb-1 block" />
                       <EditableText
                         value={art.price}
                         onChange={(v) => updateArt(art.id, { price: v })}
@@ -952,7 +954,9 @@ const Index = () => {
                         onClick={() => openLightboxFor(art.id)}
                         className="font-meta text-[10px] tracking-[3px] text-accent border border-accent-soft px-3 py-2 hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
                       >
-                        <ZoomIn className="w-3 h-3" /> VIEW LARGER
+                        <ZoomIn className="w-3 h-3" />
+                        <EditableText value={L("viewLargerLabel")} onChange={(v)=>updateLabel("viewLargerLabel", v)} editable={admin}
+                          className="font-meta text-[10px] tracking-[3px]" />
                       </button>
                     )}
                   </div>
