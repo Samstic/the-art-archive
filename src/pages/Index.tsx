@@ -50,7 +50,45 @@ interface PortfolioData {
 
   // Contact
   contact: Contact;
+
+  // Editable UI labels (every text on page is customizable)
+  labels: Record<string, string>;
 }
+
+const DEFAULT_LABELS: Record<string, string> = {
+  worksLabel: "WORKS",
+  volumeStatLabel: "VOLUME",
+  editionStatLabel: "EDITION",
+  sectionNum: "§ 01",
+  bioLabel: "BIO",
+  portraitCaption: "PORTRAIT",
+  portraitArchive: "STUDIO ARCHIVE",
+  prologueEnd: "— END OF PROLOGUE —",
+  portfolioRoman: "II.",
+  portfolioHeading: "The Portfolio",
+  platesFollow: "PLATES TO FOLLOW",
+  plateLabel: "PLATE",
+  noteLabel: "NOTE",
+  valuationLabel: "VALUATION",
+  viewLargerLabel: "VIEW LARGER",
+  figLabel: "FIG.",
+  catalogPrep: "CATALOG IN PREPARATION",
+  addArtwork: "+ ADD ARTWORK",
+  contactSymbol: "§ ✉",
+  contactSection: "CORRESPONDENCE",
+  contactHeading: "Get in touch",
+  contactBlurb: "For inquiries about availability, commissions, exhibitions, or studio visits — please reach out through any of the channels.",
+  labelPhone: "TELEPHONE",
+  labelEmail: "ELECTRONIC MAIL",
+  labelInstagram: "INSTAGRAM",
+  labelTwitter: "X / TWITTER",
+  labelWebsite: "WEBSITE",
+  labelAddress: "STUDIO",
+  colophonLabel: "COLOPHON",
+  editionLabel: "EDITION",
+  archiveRail: "MMXXVI · ARCHIVE",
+  worksRail: "WORKS",
+};
 
 const DEFAULT_DATA: PortfolioData = {
   siteTitle: "THE",
@@ -79,6 +117,7 @@ const DEFAULT_DATA: PortfolioData = {
     website: "www.yoursite.com",
     address: "Studio address, City, Country",
   },
+  labels: DEFAULT_LABELS,
 };
 
 /* ---------- Theme hook ---------- */
@@ -437,6 +476,7 @@ const Index = () => {
           ...DEFAULT_DATA,
           ...incoming,
           contact: { ...DEFAULT_DATA.contact, ...(incoming.contact || {}) },
+          labels: { ...DEFAULT_LABELS, ...(incoming.labels || {}) },
         });
       }
       setLoading(false);
@@ -501,6 +541,11 @@ const Index = () => {
     setData((d) => ({ ...d, contact: { ...d.contact, ...patch } }));
     setDirty(true);
   };
+  const updateLabel = (key: string, v: string) => {
+    setData((d) => ({ ...d, labels: { ...d.labels, [key]: v } }));
+    setDirty(true);
+  };
+  const L = (key: string) => data.labels?.[key] ?? DEFAULT_LABELS[key] ?? "";
   const updateArt = (id: number, patch: Partial<Artwork>) => {
     setData((d) => ({ ...d, artworks: d.artworks.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
     setDirty(true);
@@ -589,11 +634,11 @@ const Index = () => {
       {/* Side index rail */}
       <aside className="fixed left-0 top-0 h-screen w-[60px] hidden lg:flex flex-col items-center justify-between py-[80px] pointer-events-none z-10">
         <span className="font-meta text-[10px] tracking-[4px] text-dim [writing-mode:vertical-rl] rotate-180">
-          MMXXVI · ARCHIVE
+          {L("archiveRail")}
         </span>
         <div className="w-px h-32 vrule" />
         <span className="font-meta text-[10px] tracking-[4px] text-dim [writing-mode:vertical-rl] rotate-180">
-          {String(total).padStart(2, "0")} WORKS
+          {String(total).padStart(2, "0")} {L("worksRail")}
         </span>
       </aside>
 
@@ -641,15 +686,18 @@ const Index = () => {
             <div className="grid grid-cols-3 gap-6 mt-16 max-w-md mx-auto md:mx-0">
               <div>
                 <p className="font-display text-3xl text-accent">{String(total).padStart(2, "0")}</p>
-                <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">WORKS</p>
+                <EditableText value={L("worksLabel")} onChange={(v)=>updateLabel("worksLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim mt-1 block" />
               </div>
               <div>
                 <p className="font-display text-3xl text-accent">I</p>
-                <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">VOLUME</p>
+                <EditableText value={L("volumeStatLabel")} onChange={(v)=>updateLabel("volumeStatLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim mt-1 block" />
               </div>
               <div>
                 <p className="font-display text-3xl text-accent">26</p>
-                <p className="font-meta text-[10px] tracking-[3px] text-dim mt-1">EDITION</p>
+                <EditableText value={L("editionStatLabel")} onChange={(v)=>updateLabel("editionStatLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim mt-1 block" />
               </div>
             </div>
           </div>
@@ -659,7 +707,8 @@ const Index = () => {
         <section className="page bg-background border-t border-hairline min-h-screen px-[80px] lg:px-[120px] py-[100px] grid grid-cols-12 gap-12 items-center max-md:px-6 max-md:py-16 max-md:gap-8">
           <div className="col-span-12 md:col-span-7">
             <div className="flex items-center gap-3 mb-5">
-              <span className="font-meta text-[11px] tracking-[5px] text-accent">§ 01</span>
+              <EditableText value={L("sectionNum")} onChange={(v)=>updateLabel("sectionNum", v)} editable={admin}
+                className="font-meta text-[11px] tracking-[5px] text-accent" />
               <span className="w-12 h-px bg-accent" />
               <EditableText
                 value={data.sectionLabel}
@@ -676,7 +725,8 @@ const Index = () => {
             />
             <div className="grid grid-cols-12 gap-6">
               <div className="col-span-12 md:col-span-2 border-t border-accent-soft pt-3">
-                <p className="font-meta text-[10px] tracking-[3px] text-dim">BIO</p>
+                <EditableText value={L("bioLabel")} onChange={(v)=>updateLabel("bioLabel", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[3px] text-dim" />
               </div>
               <div className="col-span-12 md:col-span-10 border-t border-hairline pt-3">
                 <EditableText
@@ -702,8 +752,9 @@ const Index = () => {
                 setLightboxIndex(-1);
               } : undefined}
             />
-            <div className="flex justify-between mt-4 font-meta text-[10px] tracking-[3px] text-dim">
-              <span>PORTRAIT</span><span>STUDIO ARCHIVE</span>
+            <div className="flex justify-between mt-4 font-meta text-[10px] tracking-[3px] text-dim gap-4">
+              <EditableText value={L("portraitCaption")} onChange={(v)=>updateLabel("portraitCaption", v)} editable={admin} className="font-meta" />
+              <EditableText value={L("portraitArchive")} onChange={(v)=>updateLabel("portraitArchive", v)} editable={admin} className="font-meta text-right" />
             </div>
           </div>
         </section>
@@ -714,16 +765,21 @@ const Index = () => {
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
             <div className="flex flex-col items-center gap-6 relative">
-              <span className="font-meta text-[10px] tracking-[6px] text-dim">— END OF PROLOGUE —</span>
+              <EditableText value={L("prologueEnd")} onChange={(v)=>updateLabel("prologueEnd", v)} editable={admin}
+                className="font-meta text-[10px] tracking-[6px] text-dim" />
               <div className="flex items-center gap-4">
                 <span className="w-16 h-px bg-accent/40" />
-                <span className="font-display italic text-3xl md:text-5xl text-accent">II.</span>
+                <EditableText value={L("portfolioRoman")} onChange={(v)=>updateLabel("portfolioRoman", v)} editable={admin}
+                  className="font-display italic text-3xl md:text-5xl text-accent" />
                 <span className="w-16 h-px bg-accent/40" />
               </div>
-              <h2 className="font-display text-[clamp(32px,5vw,56px)] tracking-tight text-center px-6">
-                The <span className="italic">Portfolio</span>
-              </h2>
-              <span className="font-meta text-[10px] tracking-[5px] text-accent">{String(total).padStart(2, "0")} PLATES TO FOLLOW</span>
+              <EditableText value={L("portfolioHeading")} onChange={(v)=>updateLabel("portfolioHeading", v)} editable={admin}
+                className="font-display text-[clamp(32px,5vw,56px)] tracking-tight text-center px-6 block" />
+              <span className="font-meta text-[10px] tracking-[5px] text-accent flex items-center gap-2">
+                {String(total).padStart(2, "0")}
+                <EditableText value={L("platesFollow")} onChange={(v)=>updateLabel("platesFollow", v)} editable={admin}
+                  className="font-meta text-[10px] tracking-[5px] text-accent" />
+              </span>
               <div className="flex gap-2 mt-2">
                 <span className="w-1 h-1 rounded-full bg-accent" />
                 <span className="w-1 h-1 rounded-full bg-accent/60" />
@@ -819,7 +875,8 @@ const Index = () => {
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <div>
-                    <p className="font-meta text-[10px] tracking-[4px] text-dim">PLATE</p>
+                    <EditableText value={L("plateLabel")} onChange={(v)=>updateLabel("plateLabel", v)} editable={admin}
+                      className="font-meta text-[10px] tracking-[4px] text-dim block" />
                     <p className="font-meta text-[10px] tracking-[4px] text-dim">№ {String(idx + 1).padStart(3, "0")}</p>
                   </div>
                 </div>
@@ -843,31 +900,35 @@ const Index = () => {
                     frame={frame}
                     onView={art.image ? () => openLightboxFor(art.id) : undefined}
                   />
-                  <p className="font-meta text-[10px] tracking-[3px] text-dim mt-3 text-right uppercase">
-                    FIG. {String(idx + 1).padStart(2, "0")} · <span className="text-accent">{frame} frame</span>
+                  <p className="font-meta text-[11px] tracking-[3px] text-dim mt-3 text-right uppercase flex items-center justify-end gap-2">
+                    <EditableText value={L("figLabel")} onChange={(v)=>updateLabel("figLabel", v)} editable={admin}
+                      className="font-meta" />
+                    {String(idx + 1).padStart(2, "0")} · <span className="text-accent">{frame}</span>
                   </p>
                 </div>
 
-                <div className={`${t.txtCol} ${t.txtRow} flex flex-col gap-5 ${t.txtAlign}`}>
-                  <div className={`flex items-center gap-3 ${t.txtAlign === "text-right" ? "justify-end" : t.txtAlign === "text-center" ? "justify-center" : ""}`}>
-                    <span className="w-10 h-px bg-accent" />
-                    <EditableText
-                      value={art.meta}
-                      onChange={(v) => updateArt(art.id, { meta: v })}
-                      editable={admin}
-                      className="font-meta text-[11px] tracking-[3px] text-accent uppercase"
-                    />
-                  </div>
-
+                <div className={`${t.txtCol} ${t.txtRow} flex flex-col gap-6 ${t.txtAlign}`}>
                   <EditableText
                     value={art.title}
                     onChange={(v) => updateArt(art.id, { title: v })}
                     editable={admin}
-                    className="font-display text-[clamp(32px,4.5vw,56px)] leading-[1.05]"
+                    className="font-display text-[clamp(36px,5vw,64px)] leading-[1.05]"
                   />
 
+                  {/* MEDIUM / SIZE / YEAR — given more size and visual weight */}
+                  <div className={`flex flex-wrap items-center gap-3 ${t.txtAlign === "text-right" ? "justify-end" : t.txtAlign === "text-center" ? "justify-center" : ""}`}>
+                    <span className="w-10 h-px bg-accent shrink-0" />
+                    <EditableText
+                      value={art.meta}
+                      onChange={(v) => updateArt(art.id, { meta: v })}
+                      editable={admin}
+                      className="font-display italic text-[clamp(18px,2vw,26px)] text-foreground leading-snug tracking-wide"
+                    />
+                  </div>
+
                   <div className="border-t border-accent-soft pt-3">
-                    <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">NOTE</p>
+                    <EditableText value={L("noteLabel")} onChange={(v)=>updateLabel("noteLabel", v)} editable={admin}
+                      className="font-meta text-[10px] tracking-[3px] text-dim mb-2 block" />
                     <EditableText
                       value={art.desc}
                       onChange={(v) => updateArt(art.id, { desc: v })}
@@ -879,7 +940,8 @@ const Index = () => {
 
                   <div className={`flex items-end justify-between mt-4 pt-5 border-t border-hairline gap-4 ${t.txtAlign === "text-right" ? "flex-row-reverse" : ""}`}>
                     <div>
-                      <p className="font-meta text-[10px] tracking-[3px] text-dim mb-1">VALUATION</p>
+                      <EditableText value={L("valuationLabel")} onChange={(v)=>updateLabel("valuationLabel", v)} editable={admin}
+                        className="font-meta text-[10px] tracking-[3px] text-dim mb-1 block" />
                       <EditableText
                         value={art.price}
                         onChange={(v) => updateArt(art.id, { price: v })}
@@ -892,7 +954,9 @@ const Index = () => {
                         onClick={() => openLightboxFor(art.id)}
                         className="font-meta text-[10px] tracking-[3px] text-accent border border-accent-soft px-3 py-2 hover:bg-accent hover:text-accent-foreground transition-colors flex items-center gap-2"
                       >
-                        <ZoomIn className="w-3 h-3" /> VIEW LARGER
+                        <ZoomIn className="w-3 h-3" />
+                        <EditableText value={L("viewLargerLabel")} onChange={(v)=>updateLabel("viewLargerLabel", v)} editable={admin}
+                          className="font-meta text-[10px] tracking-[3px]" />
                       </button>
                     )}
                   </div>
@@ -904,7 +968,8 @@ const Index = () => {
 
         {data.artworks.length === 0 && !admin && (
           <section className="px-[80px] lg:px-[120px] py-24 max-md:px-6 text-center border-t border-hairline">
-            <p className="font-meta text-[11px] tracking-[4px] text-dim">CATALOG IN PREPARATION</p>
+            <EditableText value={L("catalogPrep")} onChange={(v)=>updateLabel("catalogPrep", v)} editable={admin}
+              className="font-meta text-[11px] tracking-[4px] text-dim" />
           </section>
         )}
 
@@ -914,7 +979,7 @@ const Index = () => {
               onClick={addArtwork}
               className="font-meta text-xs tracking-[3px] text-accent border border-accent-soft px-8 py-4 hover:bg-accent hover:text-accent-foreground transition-colors"
             >
-              + ADD ARTWORK
+              {L("addArtwork")}
             </button>
           </section>
         )}
@@ -923,25 +988,27 @@ const Index = () => {
         <section className="page bg-panel border-t border-accent-soft px-[80px] lg:px-[120px] py-[100px] grid grid-cols-12 gap-10 max-md:px-6 max-md:py-16 max-md:gap-8">
           <div className="col-span-12 md:col-span-5">
             <div className="flex items-center gap-3 mb-5">
-              <span className="font-meta text-[11px] tracking-[5px] text-accent">§ ✉</span>
+              <EditableText value={L("contactSymbol")} onChange={(v)=>updateLabel("contactSymbol", v)} editable={admin}
+                className="font-meta text-[11px] tracking-[5px] text-accent" />
               <span className="w-12 h-px bg-accent" />
-              <span className="font-meta text-[11px] tracking-[4px] text-dim">CORRESPONDENCE</span>
+              <EditableText value={L("contactSection")} onChange={(v)=>updateLabel("contactSection", v)} editable={admin}
+                className="font-meta text-[11px] tracking-[4px] text-dim" />
             </div>
-            <h2 className="font-display text-[clamp(36px,5vw,60px)] leading-[1.05] mb-6">Get in touch</h2>
-            <p className="text-foreground/75 text-[15px] leading-[1.85] max-w-md">
-              For inquiries about availability, commissions, exhibitions, or studio visits — please reach out through any of the channels.
-            </p>
+            <EditableText value={L("contactHeading")} onChange={(v)=>updateLabel("contactHeading", v)} editable={admin}
+              className="font-display text-[clamp(36px,5vw,60px)] leading-[1.05] mb-6 block" />
+            <EditableText value={L("contactBlurb")} onChange={(v)=>updateLabel("contactBlurb", v)} editable={admin} multiline rows={4}
+              className="text-foreground/75 text-[15px] leading-[1.85] max-w-md block" />
           </div>
 
           <div className="col-span-12 md:col-span-7 grid grid-cols-2 gap-x-10 gap-y-8 max-md:grid-cols-1">
             {[
-              { key: "phone", label: "TELEPHONE" },
-              { key: "email", label: "ELECTRONIC MAIL" },
-              { key: "instagram", label: "INSTAGRAM" },
-              { key: "twitter", label: "X / TWITTER" },
-              { key: "website", label: "WEBSITE" },
-              { key: "address", label: "STUDIO" },
-            ].map(({ key, label }) => {
+              { key: "phone", labelKey: "labelPhone" },
+              { key: "email", labelKey: "labelEmail" },
+              { key: "instagram", labelKey: "labelInstagram" },
+              { key: "twitter", labelKey: "labelTwitter" },
+              { key: "website", labelKey: "labelWebsite" },
+              { key: "address", labelKey: "labelAddress" },
+            ].map(({ key, labelKey }) => {
               const value = data.contact[key as keyof Contact];
               const isLink =
                 key === "email" ? `mailto:${value}` :
@@ -953,7 +1020,8 @@ const Index = () => {
 
               return (
                 <div key={key} className="border-t border-accent-faint pt-4">
-                  <p className="font-meta text-[10px] tracking-[4px] text-dim mb-2">{label}</p>
+                  <EditableText value={L(labelKey)} onChange={(v)=>updateLabel(labelKey, v)} editable={admin}
+                    className="font-meta text-[10px] tracking-[4px] text-dim mb-2 block" />
                   {admin ? (
                     <EditableText
                       value={value}
@@ -996,7 +1064,8 @@ const Index = () => {
             />
           </div>
           <div className="col-span-6 md:col-span-3 border-t border-hairline pt-4">
-            <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">COLOPHON</p>
+            <EditableText value={L("colophonLabel")} onChange={(v)=>updateLabel("colophonLabel", v)} editable={admin}
+              className="font-meta text-[10px] tracking-[3px] text-dim mb-2 block" />
             <EditableText
               value={data.colophon}
               onChange={(v) => update({ colophon: v })}
@@ -1006,7 +1075,8 @@ const Index = () => {
             />
           </div>
           <div className="col-span-6 md:col-span-2 border-t border-hairline pt-4">
-            <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">EDITION</p>
+            <EditableText value={L("editionLabel")} onChange={(v)=>updateLabel("editionLabel", v)} editable={admin}
+              className="font-meta text-[10px] tracking-[3px] text-dim mb-2 block" />
             <EditableText
               value={data.edition}
               onChange={(v) => update({ edition: v })}
