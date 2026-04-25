@@ -276,8 +276,21 @@ const Lightbox = ({
 };
 
 /* ---------- Image slot (object-contain + framing + click to view) ---------- */
+type FrameVariant = "gilded" | "museum" | "brutal" | "floating" | "pin" | "shadowbox" | "polaroid" | "hairline";
+
+const FRAME_CLASSES: Record<FrameVariant, string> = {
+  gilded: "frame-gilded corner-ornament",
+  museum: "frame-museum",
+  brutal: "frame-brutal",
+  floating: "frame-floating",
+  pin: "frame-pin",
+  shadowbox: "frame-shadowbox",
+  polaroid: "frame-polaroid",
+  hairline: "frame-hairline",
+};
+
 const ImageSlot = ({
-  src, onChange, label, editable, className = "", ratio = "aspect-[4/5]", onView,
+  src, onChange, label, editable, className = "", ratio = "aspect-[4/5]", onView, frame = "museum",
 }: {
   src?: string | null;
   onChange: (url: string) => void;
@@ -286,6 +299,7 @@ const ImageSlot = ({
   className?: string;
   ratio?: string;
   onView?: () => void;
+  frame?: FrameVariant;
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -316,10 +330,8 @@ const ImageSlot = ({
         editable || (src && onView) ? "cursor-pointer" : ""
       }`}
     >
-      {/* Outer frame with extra padding so the artwork "frame" is visible */}
-      <div className="absolute inset-0 bg-soft border border-accent-faint shadow-elegant p-3 md:p-5 flex items-center justify-center overflow-hidden">
-        {/* Inner mat */}
-        <div className="relative w-full h-full bg-background/40 flex items-center justify-center overflow-hidden">
+      <div className={`absolute inset-0 ${FRAME_CLASSES[frame]} flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:-translate-y-1`}>
+        <div className="frame-well relative w-full h-full bg-background/40 flex items-center justify-center overflow-hidden">
           {src ? (
             <img
               src={src}
@@ -332,9 +344,14 @@ const ImageSlot = ({
             </span>
           )}
         </div>
+        {/* Frame label/plaque */}
+        {src && (
+          <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-background border border-accent-soft text-accent font-meta text-[8px] tracking-[3px] px-2 py-0.5 uppercase opacity-0 group-hover:opacity-100 transition-opacity z-20">
+            {frame}
+          </span>
+        )}
       </div>
 
-      {/* Hover overlay for view */}
       {src && onView && !editable && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/0 group-hover:bg-background/30 transition-colors pointer-events-none">
           <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-2 bg-background/80 border border-accent-soft text-accent font-meta text-[10px] tracking-[3px] px-3 py-2">
