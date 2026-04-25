@@ -104,7 +104,7 @@ const useTheme = () => {
   return { theme, cycle };
 };
 
-/* ---------- Lightbox (zoom/pan + gallery navigation) ---------- */
+/* ---------- Lightbox (mouse wheel + pinch zoom, drag pan, tap empty to close) ---------- */
 const Lightbox = ({
   items, index, onClose, onNavigate,
 }: {
@@ -115,28 +115,59 @@ const Lightbox = ({
 }) => {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setZoom(1); setOffset({ x: 0, y: 0 }); }, [index]);
 
+  // Lock body scroll & block other interactions
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      e.stopPropagation();
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") onNavigate((index + 1) % items.length);
       if (e.key === "ArrowLeft") onNavigate((index - 1 + items.length) % items.length);
-      if (e.key === "+" || e.key === "=") setZoom((z) => Math.min(z + 0.25, 4));
-      if (e.key === "-") setZoom((z) => Math.max(z - 0.25, 1));
       if (e.key === "0") { setZoom(1); setOffset({ x: 0, y: 0 }); }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [index, items.length, onClose, onNavigate]);
+
+  // Wheel zoom on stage (non-passive to preventDefault)
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.0025;
+      setZoom((z) => {
+        const next = Math.min(Math.max(z + delta * z, 1), 6);
+        if (next === 1) setOffset({ x: 0, y: 0 });
+        return next;
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel as EventListener);
+  }, []);
 
   const item = items[index];
   if (!item) return null;
 
+  const dist = (t1: Touch, t2: Touch) =>
+    Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
   return (
-    <div className="fixed inset-0 z-[3000] bg-background/95 backdrop-blur-md flex flex-col">
+    <div
+      className="fixed inset-0 z-[3000] bg-background/95 backdrop-blur-md flex flex-col"
+      onContextMenu={(e) => e.preventDefault()}
+    >
       {/* Top bar */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-hairline">
         <div className="min-w-0">
@@ -145,33 +176,71 @@ const Lightbox = ({
         </div>
         <div className="flex items-center gap-3">
           <span className="font-meta text-[10px] tracking-[3px] text-dim">{index + 1} / {items.length}</span>
-          <button onClick={() => setZoom((z) => Math.max(z - 0.25, 1))} className="text-dim hover:text-accent text-sm px-2" aria-label="Zoom out">−</button>
-          <span className="font-meta text-[10px] tracking-[2px] text-dim w-10 text-center">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom((z) => Math.min(z + 0.25, 4))} className="text-dim hover:text-accent text-sm px-2" aria-label="Zoom in">+</button>
+          <span className="font-meta text-[10px] tracking-[2px] text-dim w-12 text-center">{Math.round(zoom * 100)}%</span>
           <button onClick={onClose} className="text-dim hover:text-accent ml-2" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
       </div>
 
-      {/* Image stage */}
+      {/* Helper hint */}
+      <div className="text-center font-meta text-[9px] tracking-[3px] text-dim py-2 border-b border-hairline">
+        SCROLL OR PINCH TO ZOOM · DRAG TO PAN · TAP EMPTY AREA TO CLOSE
+      </div>
+
+      {/* Image stage — clicking empty area closes */}
       <div
-        className="flex-1 relative overflow-hidden flex items-center justify-center select-none"
-        onMouseDown={(e) => { if (zoom > 1) dragRef.current = { x: e.clientX - offset.x, y: e.clientY - offset.y }; }}
-        onMouseMove={(e) => { if (dragRef.current) setOffset({ x: e.clientX - dragRef.current.x, y: e.clientY - dragRef.current.y }); }}
+        ref={stageRef}
+        className="flex-1 relative overflow-hidden flex items-center justify-center select-none touch-none"
+        onClick={(e) => {
+          // close only if click is on the empty stage (not the image / nav)
+          if (e.target === e.currentTarget) onClose();
+        }}
+        onMouseDown={(e) => {
+          if (zoom > 1) dragRef.current = { x: e.clientX - offset.x, y: e.clientY - offset.y, moved: false };
+        }}
+        onMouseMove={(e) => {
+          if (dragRef.current) {
+            dragRef.current.moved = true;
+            setOffset({ x: e.clientX - dragRef.current.x, y: e.clientY - dragRef.current.y });
+          }
+        }}
         onMouseUp={() => { dragRef.current = null; }}
         onMouseLeave={() => { dragRef.current = null; }}
         onDoubleClick={() => { setZoom((z) => (z === 1 ? 2 : 1)); setOffset({ x: 0, y: 0 }); }}
+        onTouchStart={(e) => {
+          if (e.touches.length === 2) {
+            pinchRef.current = { dist: dist(e.touches[0], e.touches[1]), zoom };
+          } else if (e.touches.length === 1 && zoom > 1) {
+            const t = e.touches[0];
+            dragRef.current = { x: t.clientX - offset.x, y: t.clientY - offset.y, moved: false };
+          }
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2 && pinchRef.current) {
+            const d = dist(e.touches[0], e.touches[1]);
+            const next = Math.min(Math.max(pinchRef.current.zoom * (d / pinchRef.current.dist), 1), 6);
+            setZoom(next);
+            if (next === 1) setOffset({ x: 0, y: 0 });
+          } else if (e.touches.length === 1 && dragRef.current) {
+            const t = e.touches[0];
+            dragRef.current.moved = true;
+            setOffset({ x: t.clientX - dragRef.current.x, y: t.clientY - dragRef.current.y });
+          }
+        }}
+        onTouchEnd={(e) => {
+          if (e.touches.length < 2) pinchRef.current = null;
+          if (e.touches.length === 0) dragRef.current = null;
+        }}
         style={{ cursor: zoom > 1 ? (dragRef.current ? "grabbing" : "grab") : "zoom-in" }}
       >
-        {/* nav buttons */}
         {items.length > 1 && (
           <>
             <button
-              onClick={() => onNavigate((index - 1 + items.length) % items.length)}
+              onClick={(e) => { e.stopPropagation(); onNavigate((index - 1 + items.length) % items.length); }}
               className="absolute left-4 top-1/2 -translate-y-1/2 p-3 text-dim hover:text-accent bg-background/40 hover:bg-background/70 transition rounded-full z-10"
               aria-label="Previous"
             ><ChevronLeft className="w-6 h-6" /></button>
             <button
-              onClick={() => onNavigate((index + 1) % items.length)}
+              onClick={(e) => { e.stopPropagation(); onNavigate((index + 1) % items.length); }}
               className="absolute right-4 top-1/2 -translate-y-1/2 p-3 text-dim hover:text-accent bg-background/40 hover:bg-background/70 transition rounded-full z-10"
               aria-label="Next"
             ><ChevronRight className="w-6 h-6" /></button>
@@ -182,8 +251,9 @@ const Lightbox = ({
           src={item.src}
           alt={item.title}
           draggable={false}
-          className="max-w-[92vw] max-h-[78vh] object-contain transition-transform duration-200 shadow-elegant"
-          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+          onClick={(e) => e.stopPropagation()}
+          className="max-w-[92vw] max-h-[72vh] object-contain transition-transform duration-150 shadow-elegant"
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`, transformOrigin: "center" }}
         />
       </div>
 
