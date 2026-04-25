@@ -50,7 +50,45 @@ interface PortfolioData {
 
   // Contact
   contact: Contact;
+
+  // Editable UI labels (every text on page is customizable)
+  labels: Record<string, string>;
 }
+
+const DEFAULT_LABELS: Record<string, string> = {
+  worksLabel: "WORKS",
+  volumeStatLabel: "VOLUME",
+  editionStatLabel: "EDITION",
+  sectionNum: "§ 01",
+  bioLabel: "BIO",
+  portraitCaption: "PORTRAIT",
+  portraitArchive: "STUDIO ARCHIVE",
+  prologueEnd: "— END OF PROLOGUE —",
+  portfolioRoman: "II.",
+  portfolioHeading: "The Portfolio",
+  platesFollow: "PLATES TO FOLLOW",
+  plateLabel: "PLATE",
+  noteLabel: "NOTE",
+  valuationLabel: "VALUATION",
+  viewLargerLabel: "VIEW LARGER",
+  figLabel: "FIG.",
+  catalogPrep: "CATALOG IN PREPARATION",
+  addArtwork: "+ ADD ARTWORK",
+  contactSymbol: "§ ✉",
+  contactSection: "CORRESPONDENCE",
+  contactHeading: "Get in touch",
+  contactBlurb: "For inquiries about availability, commissions, exhibitions, or studio visits — please reach out through any of the channels.",
+  labelPhone: "TELEPHONE",
+  labelEmail: "ELECTRONIC MAIL",
+  labelInstagram: "INSTAGRAM",
+  labelTwitter: "X / TWITTER",
+  labelWebsite: "WEBSITE",
+  labelAddress: "STUDIO",
+  colophonLabel: "COLOPHON",
+  editionLabel: "EDITION",
+  archiveRail: "MMXXVI · ARCHIVE",
+  worksRail: "WORKS",
+};
 
 const DEFAULT_DATA: PortfolioData = {
   siteTitle: "THE",
