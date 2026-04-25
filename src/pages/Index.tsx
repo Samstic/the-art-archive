@@ -117,6 +117,7 @@ const DEFAULT_DATA: PortfolioData = {
     website: "www.yoursite.com",
     address: "Studio address, City, Country",
   },
+  labels: DEFAULT_LABELS,
 };
 
 /* ---------- Theme hook ---------- */
