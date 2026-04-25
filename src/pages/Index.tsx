@@ -1064,7 +1064,8 @@ const Index = () => {
             />
           </div>
           <div className="col-span-6 md:col-span-3 border-t border-hairline pt-4">
-            <p className="font-meta text-[10px] tracking-[3px] text-dim mb-2">COLOPHON</p>
+            <EditableText value={L("colophonLabel")} onChange={(v)=>updateLabel("colophonLabel", v)} editable={admin}
+              className="font-meta text-[10px] tracking-[3px] text-dim mb-2 block" />
             <EditableText
               value={data.colophon}
               onChange={(v) => update({ colophon: v })}
