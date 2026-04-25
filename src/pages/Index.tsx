@@ -696,6 +696,7 @@ const Index = () => {
               label="UPLOAD ARTIST PORTRAIT"
               editable={admin}
               ratio="aspect-[4/5]"
+              frame="gilded"
               onView={data.artistImage ? () => {
                 // open a one-off lightbox containing only the portrait
                 setLightboxIndex(-1);
