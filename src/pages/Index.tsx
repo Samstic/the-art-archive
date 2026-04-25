@@ -638,7 +638,7 @@ const Index = () => {
         </span>
         <div className="w-px h-32 vrule" />
         <span className="font-meta text-[10px] tracking-[4px] text-dim [writing-mode:vertical-rl] rotate-180">
-          {String(total).padStart(2, "0")} WORKS
+          {String(total).padStart(2, "0")} {L("worksRail")}
         </span>
       </aside>
 
